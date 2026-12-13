@@ -1,6 +1,6 @@
 {
 	"name": "wasm",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "WebAssembly bindings for hangul library",
 	"license": "MIT",
 	"main": "pkg/hangul.js",

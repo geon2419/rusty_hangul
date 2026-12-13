@@ -1,6 +1,6 @@
 {
 	"name": "benchmark",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"scripts": {
 		"build:wasm": "wasm-pack build ../wasm --target web --out-dir pkg --out-name hangul",
 		"bench": "bun run build:wasm && bun x vitest bench",
