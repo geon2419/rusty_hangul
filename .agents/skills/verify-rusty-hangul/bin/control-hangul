@@ -1,0 +1,304 @@
+#!/usr/bin/env bash
+# Launch, health-check, Node-API drive, and teardown for rusty_hangul verification.
+# Kill only the PID tree recorded in the run state file. Never pkill by process name.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILL_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_ROOT="$(cd "$SKILL_DIR/../../.." && pwd)"
+ARTIFACTS_DIR="${HANGUL_VERIFY_ARTIFACTS:-$SKILL_DIR/artifacts}"
+
+DEFAULT_HOST="127.0.0.1"
+DEFAULT_PORT="5417"
+RUN_ID="${HANGUL_VERIFY_RUN_ID:-default}"
+HOST="${HANGUL_VERIFY_HOST:-$DEFAULT_HOST}"
+PORT="${HANGUL_VERIFY_PORT:-$DEFAULT_PORT}"
+STATE_DIR="${HANGUL_VERIFY_STATE_DIR:-/tmp/rusty-hangul-verify-$RUN_ID}"
+STATE_FILE="$STATE_DIR/state.env"
+PID_FILE="$STATE_DIR/vite.pid"
+LOG_FILE="$STATE_DIR/vite.log"
+
+usage() {
+  cat <<EOF
+control-hangul — rusty_hangul verification harness
+
+Usage:
+  control-hangul launch
+  control-hangul doctor
+  control-hangul url
+  control-hangul node <op> --text <s> [--query q] [--pair pair] [--policy policy]
+  control-hangul artifacts-dir
+  control-hangul cleanup
+
+Environment:
+  HANGUL_VERIFY_RUN_ID     isolate concurrent runs (default: default)
+  HANGUL_VERIFY_PORT       listen port (default: 5417). Do not use 5173 (user Vite).
+  HANGUL_VERIFY_HOST       bind/check host (default: 127.0.0.1)
+  HANGUL_VERIFY_STATE_DIR  override state directory
+  HANGUL_VERIFY_ARTIFACTS evidence directory (default: skill artifacts/)
+
+Never drive a Vite instance this helper did not start. Two verification
+instances may run side by side only with distinct RUN_ID and PORT values.
+They may share wasm/pkg (read-only after build).
+EOF
+}
+
+need_cmd() {
+  local name="$1"
+  if ! command -v "$name" >/dev/null 2>&1; then
+    echo "control-hangul: missing required command: $name" >&2
+    exit 2
+  fi
+}
+
+listening_pid() {
+  local port="$1"
+  lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | head -n 1 || true
+}
+
+pid_alive() {
+  local pid="$1"
+  [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null
+}
+
+kill_tree() {
+  local pid="$1"
+  local child
+  if ! pid_alive "$pid"; then
+    return 0
+  fi
+  while read -r child; do
+    [[ -n "$child" ]] && kill_tree "$child"
+  done < <(pgrep -P "$pid" 2>/dev/null || true)
+  kill "$pid" 2>/dev/null || true
+}
+
+wait_dead() {
+  local pid="$1"
+  local i
+  for i in $(seq 1 20); do
+    pid_alive "$pid" || return 0
+    sleep 0.1
+  done
+  kill -9 "$pid" 2>/dev/null || true
+}
+
+load_state() {
+  if [[ ! -f "$STATE_FILE" ]]; then
+    echo "control-hangul: no state at $STATE_FILE (run launch first)" >&2
+    exit 2
+  fi
+  # shellcheck disable=SC1090
+  source "$STATE_FILE"
+}
+
+write_state() {
+  mkdir -p "$STATE_DIR"
+  cat >"$STATE_FILE" <<EOF
+RUN_ID='$RUN_ID'
+HOST='$HOST'
+PORT='$PORT'
+URL='http://$HOST:$PORT/'
+PID='$1'
+REPO_ROOT='$REPO_ROOT'
+STARTED_AT='$(date -u +%Y-%m-%dT%H:%M:%SZ)'
+EOF
+}
+
+page_has_demo() {
+  local url="$1"
+  local body
+  body="$(curl -fsS --max-time 3 "$url" 2>/dev/null || true)"
+  [[ "$body" == *"id=\"root\""* ]]
+}
+
+cmd_launch() {
+  need_cmd bun
+  need_cmd cargo
+  need_cmd wasm-pack
+  need_cmd curl
+  need_cmd lsof
+  need_cmd python3
+
+  mkdir -p "$STATE_DIR" "$ARTIFACTS_DIR"
+
+  if [[ -f "$STATE_FILE" ]]; then
+    # shellcheck disable=SC1090
+    source "$STATE_FILE"
+    if pid_alive "${PID:-}" && [[ "$(listening_pid "$PORT")" == "$PID" || "$(listening_pid "$PORT")" == *"$PID"* ]]; then
+      echo "already running url=$URL pid=$PID run_id=$RUN_ID"
+      exit 0
+    fi
+  fi
+
+  local occupant
+  occupant="$(listening_pid "$PORT")"
+  if [[ -n "$occupant" ]]; then
+    echo "control-hangul: port $PORT is already in use by pid $occupant; pick HANGUL_VERIFY_PORT / HANGUL_VERIFY_RUN_ID" >&2
+    echo "control-hangul: refusing to attach to a shared instance" >&2
+    exit 3
+  fi
+
+  if [[ ! -d "$REPO_ROOT/node_modules" ]]; then
+    (cd "$REPO_ROOT" && bun install)
+  fi
+
+  if [[ ! -f "$REPO_ROOT/wasm/pkg/hangul.js" || ! -f "$REPO_ROOT/wasm/pkg/hangul_bg.wasm" ]]; then
+    echo "control-hangul: building WASM bindings (wasm-pack)..." >&2
+    (cd "$REPO_ROOT" && bun run wasm:build)
+  fi
+
+  : >"$LOG_FILE"
+  rm -f "$PID_FILE"
+  # New session + double-fork so the demo survives this script (and the
+  # agent's shell process group) exiting. Kill only via cleanup.
+  python3 "$SCRIPT_DIR/detach.py" "$PID_FILE" "$LOG_FILE" "$REPO_ROOT" \
+    bun run --cwd examples/browser-basic dev -- --host "$HOST" --port "$PORT" --strictPort --clearScreen false
+
+  local i pid=""
+  for i in $(seq 1 50); do
+    if [[ -f "$PID_FILE" ]]; then
+      pid="$(tr -d '[:space:]' <"$PID_FILE")"
+      break
+    fi
+    sleep 0.1
+  done
+  if [[ -z "$pid" ]]; then
+    echo "control-hangul: detach did not write pid file; log:" >&2
+    cat "$LOG_FILE" >&2 || true
+    exit 4
+  fi
+  write_state "$pid"
+
+  for i in $(seq 1 50); do
+    if ! pid_alive "$pid"; then
+      echo "control-hangul: vite exited during launch; log:" >&2
+      cat "$LOG_FILE" >&2
+      rm -f "$STATE_FILE" "$PID_FILE"
+      exit 4
+    fi
+    if page_has_demo "http://$HOST:$PORT/"; then
+      echo "url=http://$HOST:$PORT/ pid=$pid run_id=$RUN_ID state=$STATE_DIR"
+      exit 0
+    fi
+    sleep 0.2
+  done
+
+  echo "control-hangul: demo did not become ready on http://$HOST:$PORT/ ; log:" >&2
+  cat "$LOG_FILE" >&2
+  kill_tree "$pid"
+  wait_dead "$pid"
+  rm -f "$STATE_FILE" "$PID_FILE"
+  exit 4
+}
+
+cmd_doctor() {
+  need_cmd curl
+  need_cmd lsof
+
+  load_state
+
+  if ! pid_alive "$PID"; then
+    echo "control-hangul doctor: recorded pid $PID is not running" >&2
+    exit 1
+  fi
+
+  local occupant
+  occupant="$(listening_pid "$PORT")"
+  if [[ -z "$occupant" ]]; then
+    echo "control-hangul doctor: nothing listening on $HOST:$PORT" >&2
+    exit 1
+  fi
+  if [[ "$occupant" != "$PID" ]]; then
+    local child
+    local owns=0
+    while read -r child; do
+      if [[ "$child" == "$occupant" ]]; then
+        owns=1
+        break
+      fi
+    done < <(pgrep -P "$PID" 2>/dev/null || true)
+    if [[ "$owns" -ne 1 ]]; then
+      echo "control-hangul doctor: port $PORT is pid $occupant, not our tree (root $PID). Do not drive it." >&2
+      exit 1
+    fi
+  fi
+
+  if [[ ! -f "$REPO_ROOT/wasm/pkg/hangul.js" || ! -f "$REPO_ROOT/wasm/pkg/hangul_bg.wasm" ]]; then
+    echo "control-hangul doctor: wasm/pkg is missing hangul.js / hangul_bg.wasm" >&2
+    exit 1
+  fi
+
+  local body
+  if ! body="$(curl -fsS --max-time 3 "$URL")"; then
+    echo "control-hangul doctor: GET $URL failed" >&2
+    exit 1
+  fi
+  if [[ "$body" != *"id=\"root\""* ]]; then
+    echo "control-hangul doctor: $URL did not return the Vite demo document" >&2
+    exit 1
+  fi
+
+  echo "ok url=$URL pid=$PID run_id=$RUN_ID wasm=wasm/pkg/hangul.js"
+}
+
+cmd_url() {
+  load_state
+  echo "$URL"
+}
+
+cmd_node() {
+  need_cmd bun
+  if [[ ! -d "$REPO_ROOT/node_modules" ]]; then
+    echo "control-hangul node: run bun install at the repo root first" >&2
+    exit 2
+  fi
+  if ! compgen -G "$REPO_ROOT/node/hangul.*.node" >/dev/null && \
+     ! compgen -G "$REPO_ROOT/node/*.node" >/dev/null; then
+    echo "control-hangul node: native addon missing; run: bun run node:build" >&2
+    exit 2
+  fi
+  (cd "$REPO_ROOT" && bun "$SKILL_DIR/bin/node-api.ts" "$@")
+}
+
+cmd_artifacts_dir() {
+  mkdir -p "$ARTIFACTS_DIR"
+  echo "$ARTIFACTS_DIR"
+}
+
+cmd_cleanup() {
+  if [[ ! -f "$STATE_FILE" ]]; then
+    echo "control-hangul cleanup: nothing to stop ($STATE_FILE absent)"
+    exit 0
+  fi
+  # shellcheck disable=SC1090
+  source "$STATE_FILE"
+  if pid_alive "${PID:-}"; then
+    kill_tree "$PID"
+    wait_dead "$PID"
+  fi
+  rm -f "$STATE_FILE" "$PID_FILE"
+  # Keep the log for a moment of debugging, then drop the state dir.
+  rm -rf "$STATE_DIR"
+  echo "stopped pid=${PID:-none} port=${PORT:-none} (artifacts kept at $ARTIFACTS_DIR)"
+}
+
+main() {
+  local cmd="${1:-}"
+  case "$cmd" in
+    launch) cmd_launch ;;
+    doctor) cmd_doctor ;;
+    url) cmd_url ;;
+    node) shift; cmd_node "$@" ;;
+    artifacts-dir) cmd_artifacts_dir ;;
+    cleanup|stop) cmd_cleanup ;;
+    -h|--help|help|"") usage ;;
+    *)
+      echo "control-hangul: unknown command: $cmd" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+}
+
+main "$@"
