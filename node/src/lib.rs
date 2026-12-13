@@ -143,15 +143,19 @@ impl Hangul {
   }
 }
 
+#[napi(string_enum = "kebab-case")]
+pub enum AssemblePolicy {
+  #[napi(value = "next-syllable")]
+  PreferNextSyllable,
+  #[napi(value = "compound-final")]
+  PreferCompoundFinal,
+}
+
 #[napi]
-pub fn assemble(text: String, policy: Option<String>) -> napi::Result<String> {
-  let policy = match policy.as_deref() {
-    Some(value) => hangul::AssemblePolicy::parse(value).ok_or_else(|| {
-      napi::Error::from_reason(
-        "invalid assemble policy; expected \"next-syllable\" or \"compound-final\"",
-      )
-    })?,
-    None => hangul::AssemblePolicy::default(),
+pub fn assemble(text: String, policy: Option<AssemblePolicy>) -> napi::Result<String> {
+  let policy = match policy {
+    Some(AssemblePolicy::PreferCompoundFinal) => hangul::AssemblePolicy::PreferCompoundFinal,
+    Some(AssemblePolicy::PreferNextSyllable) | None => hangul::AssemblePolicy::PreferNextSyllable,
   };
 
   Ok(hangul::assemble_with_policy(&text, policy))
@@ -236,10 +240,13 @@ mod tests {
 
     assert_eq!(assemble("ㄱㅏㅂㅅ".to_string(), None).unwrap(), "값");
     assert_eq!(
-      assemble("ㄱㅏㄱㅅㅏ".to_string(), Some("compound-final".to_string())).unwrap(),
+      assemble(
+        "ㄱㅏㄱㅅㅏ".to_string(),
+        Some(AssemblePolicy::PreferCompoundFinal)
+      )
+      .unwrap(),
       "갃ㅏ"
     );
-    assert!(assemble("ㄱㅏ".to_string(), Some("unknown".to_string())).is_err());
     assert!(Hangul::new("사과".to_string())
       .josa("을".to_string())
       .is_err());
