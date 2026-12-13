@@ -25,7 +25,7 @@ impl Jongseong {
   #[inline]
   pub fn new(unicode: u32) -> Self {
     // 조합형 종성 범위 확인
-    if JONGSEONG_BASE <= unicode && unicode <= JONGSEONG_LAST {
+    if (JONGSEONG_BASE..=JONGSEONG_LAST).contains(&unicode) {
       let offset = unicode - JONGSEONG_BASE;
       let compatibility_jamo = COMPATIBILITY_JONGSEONG_MAPPING[offset as usize];
 
@@ -38,7 +38,7 @@ impl Jongseong {
     }
 
     // 호환형 종성 범위 확인
-    if COMPAT_JONGSEONG_BASE <= unicode && unicode <= COMPAT_JONGSEONG_LAST {
+    if (COMPAT_JONGSEONG_BASE..=COMPAT_JONGSEONG_LAST).contains(&unicode) {
       if let Some(position) = COMPATIBILITY_JONGSEONG_MAPPING
         .iter()
         .position(|&x| x == unicode)
@@ -59,12 +59,12 @@ impl Jongseong {
 
   #[inline]
   pub fn is_conjoining_jongseong(jongseong_code: u32) -> bool {
-    JONGSEONG_BASE <= jongseong_code && jongseong_code <= JONGSEONG_LAST
+    (JONGSEONG_BASE..=JONGSEONG_LAST).contains(&jongseong_code)
   }
 
   #[inline]
   pub fn is_compatibility_jongseong(unicode: u32) -> bool {
-    COMPAT_JONGSEONG_BASE <= unicode && unicode <= COMPAT_JONGSEONG_LAST
+    (COMPAT_JONGSEONG_BASE..=COMPAT_JONGSEONG_LAST).contains(&unicode)
   }
 
   pub(crate) fn compatibility_index(ch: char) -> Option<usize> {

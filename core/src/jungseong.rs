@@ -59,13 +59,13 @@ impl Jungseong {
   // 조합형 중성 확인
   #[inline]
   pub fn is_conjoining_jungseong(jungseong_code: u32) -> bool {
-    JUNGSEONG_BASE <= jungseong_code && jungseong_code <= JUNGSEONG_LAST
+    (JUNGSEONG_BASE..=JUNGSEONG_LAST).contains(&jungseong_code)
   }
 
   // 호환형 중성 확인
   #[inline]
   pub fn is_compatibility_jungseong(unicode: u32) -> bool {
-    COMPAT_JUNGSEONG_BASE <= unicode && unicode <= COMPAT_JUNGSEONG_LAST
+    (COMPAT_JUNGSEONG_BASE..=COMPAT_JUNGSEONG_LAST).contains(&unicode)
   }
 
   pub(crate) fn compatibility_index(ch: char) -> Option<usize> {
