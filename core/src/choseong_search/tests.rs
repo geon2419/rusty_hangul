@@ -105,7 +105,7 @@ fn assert_slice(text: &str, query: &str, expected: &str) {
     expected,
     "slice mismatch for {text:?} / {query:?}"
   );
-  assert_eq!(hangul.contains_choseong(query), true);
+  assert!(hangul.contains_choseong(query));
 }
 
 #[test]

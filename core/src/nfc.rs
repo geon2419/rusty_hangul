@@ -21,7 +21,7 @@ impl NFC {
   }
 
   pub fn is_complete_hangul(unicode: u32) -> bool {
-    HANGUL_BASE <= unicode && unicode <= HANGUL_LAST
+    (HANGUL_BASE..=HANGUL_LAST).contains(&unicode)
   }
 }
 

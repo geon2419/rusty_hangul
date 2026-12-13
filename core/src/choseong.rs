@@ -22,7 +22,7 @@ pub struct Choseong {
 
 impl Choseong {
   pub fn new(unicode: u32) -> Self {
-    if CHOSEONG_BASE <= unicode && unicode <= CHOSEONG_LAST {
+    if (CHOSEONG_BASE..=CHOSEONG_LAST).contains(&unicode) {
       let offset = unicode - CHOSEONG_BASE;
       let compatibility_jamo = COMPATIBILITY_CHOSEONG_MAPPING[offset as usize];
 
@@ -34,7 +34,7 @@ impl Choseong {
       };
     }
 
-    if COMPAT_CHOSEONG_BASE <= unicode && unicode <= COMPAT_CHOSEONG_LAST {
+    if (COMPAT_CHOSEONG_BASE..=COMPAT_CHOSEONG_LAST).contains(&unicode) {
       if let Some(position) = COMPATIBILITY_CHOSEONG_MAPPING
         .iter()
         .position(|&x| x == unicode)
@@ -55,12 +55,12 @@ impl Choseong {
 
   // 조합형 초성 확인(Conjoining Choseong)
   pub fn is_conjoining_choseong(choseong_code: u32) -> bool {
-    CHOSEONG_BASE <= choseong_code && choseong_code <= CHOSEONG_LAST
+    (CHOSEONG_BASE..=CHOSEONG_LAST).contains(&choseong_code)
   }
 
   // 호환형 초성 확인(Compatibility Choseong)
   pub fn is_compatibility_choseong(unicode: u32) -> bool {
-    COMPAT_CHOSEONG_BASE <= unicode && unicode <= COMPAT_CHOSEONG_LAST
+    (COMPAT_CHOSEONG_BASE..=COMPAT_CHOSEONG_LAST).contains(&unicode)
   }
 
   pub(crate) fn compatibility_index(ch: char) -> Option<usize> {

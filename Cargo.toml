@@ -1,3 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["benchmark", "core", "node", "wasm"]
+
+[profile.release]
+lto = true
+codegen-units = 1
