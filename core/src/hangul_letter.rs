@@ -1,8 +1,8 @@
 use crate::choseong::Choseong;
 use crate::jongseong::Jongseong;
 use crate::jungseong::Jungseong;
-use crate::nfc::NFC;
-use crate::nfd::NFD;
+use crate::nfc::Nfc;
+use crate::nfd::Nfd;
 
 /// One NFC or NFD Hangul syllable with choseong, jungseong, and optional jongseong.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,10 +18,10 @@ pub struct HangulLetter {
 
 impl HangulLetter {
   pub fn parse(string: &str) -> Option<Self> {
-    if NFC::is_nfc_hangul(string) {
+    if Nfc::is_nfc_hangul(string) {
       let ch = string.chars().next().unwrap();
       let unicode = ch as u32;
-      let NFD(cho, jung, jong) = NFD::normalize(unicode).unwrap();
+      let Nfd(cho, jung, jong) = Nfd::normalize(unicode).unwrap();
       let mut value_chars = ['\0'; 3];
       let mut unicode_codes = [0u32; 3];
       value_chars[0] = ch;
@@ -38,7 +38,7 @@ impl HangulLetter {
       });
     }
 
-    if NFD::is_nfd_hangul(string) {
+    if Nfd::is_nfd_hangul(string) {
       let mut value_chars = ['\0'; 3];
       let mut unicode_codes = [0u32; 3];
       let mut len: u8 = 0;
@@ -73,9 +73,9 @@ impl HangulLetter {
   }
 
   pub fn parse_from_char(nfc_char: char) -> Option<Self> {
-    if NFC::is_nfc_hangul_char(nfc_char) {
+    if Nfc::is_nfc_hangul_char(nfc_char) {
       let unicode = nfc_char as u32;
-      let NFD(cho, jung, jong) = NFD::normalize(unicode).unwrap();
+      let Nfd(cho, jung, jong) = Nfd::normalize(unicode).unwrap();
       let mut value_chars = ['\0'; 3];
       let mut unicode_codes = [0u32; 3];
       value_chars[0] = nfc_char;

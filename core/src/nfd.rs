@@ -4,7 +4,7 @@ use std::fmt;
 use crate::choseong::Choseong;
 use crate::jongseong::Jongseong;
 use crate::jungseong::Jungseong;
-use crate::nfc::NFC;
+use crate::nfc::Nfc;
 
 const HANGUL_BASE: u32 = 0xAC00;
 
@@ -18,7 +18,7 @@ const JONGSEONG_BASE: u32 = 0x11A8;
 
 const JUNGSEONG_AND_JONGSEONG_NUMBER_OF_CASES: u32 = JUNGSEONG_COUNT * JONGSEONG_COUNT;
 
-pub struct NFD(pub u32, pub u32, pub Option<u32>);
+pub struct Nfd(pub u32, pub u32, pub Option<u32>);
 
 #[derive(Debug)]
 pub enum NormalizeError {
@@ -35,9 +35,9 @@ impl fmt::Display for NormalizeError {
 
 impl Error for NormalizeError {}
 
-impl NFD {
+impl Nfd {
   pub fn normalize(nfc_letter_unicode: u32) -> Result<Self, NormalizeError> {
-    if !NFC::is_complete_hangul(nfc_letter_unicode) {
+    if !Nfc::is_complete_hangul(nfc_letter_unicode) {
       return Err(NormalizeError::InvalidHangul);
     }
 
