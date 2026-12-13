@@ -69,7 +69,7 @@ impl HangulLetter {
       });
     }
 
-    return None;
+    None
   }
 
   pub fn parse_from_char(nfc_char: char) -> Option<Self> {

@@ -166,9 +166,8 @@ fn spec_unit_matches(query: &SpecUnit, target: &SpecUnit) -> bool {
     return query_jamo.len() <= target_jamo.len() && target_jamo.starts_with(query_jamo);
   }
 
-  if target.jamo.is_some() {
-    return query_choseong(&query.original)
-      == Some(target.jamo.as_ref().expect("syllable jamo")[0]);
+  if let Some(target_jamo) = &target.jamo {
+    return query_choseong(&query.original) == Some(target_jamo[0]);
   }
 
   query.original == target.original
