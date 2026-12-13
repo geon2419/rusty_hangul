@@ -1,9 +1,9 @@
 const HANGUL_BASE: u32 = 0xAC00;
 const HANGUL_LAST: u32 = 0xD7A3;
 
-pub struct NFC;
+pub struct Nfc;
 
-impl NFC {
+impl Nfc {
   pub fn is_nfc_hangul(string: &str) -> bool {
     let mut chars = string.chars();
 

@@ -16,8 +16,8 @@ fn test_normalize_from_u32() {
   ];
 
   for (input, expected) in test_cases {
-    match NFD::normalize(input) {
-      Ok(NFD(cho, jung, jong)) => {
+    match Nfd::normalize(input) {
+      Ok(Nfd(cho, jung, jong)) => {
         assert_eq!(
           (cho, jung, jong),
           expected,
@@ -47,7 +47,7 @@ fn test_normalize_invalid_inputs() {
   ];
 
   for input in invalid_inputs {
-    match NFD::normalize(input) {
+    match Nfd::normalize(input) {
       Ok(_) => panic!("Expected Err variant for invalid input: U+{:04X}", input),
       Err(e) => assert!(matches!(e, NormalizeError::InvalidHangul)),
     }
@@ -62,19 +62,19 @@ fn test_is_nfd_hangul() {
   let nfd_man = "\u{1106}\u{1162}\u{11AB}";
   let nfd_han = "\u{1112}\u{1161}\u{11AB}";
 
-  assert!(NFD::is_nfd_hangul(nfd_ga));
-  assert!(NFD::is_nfd_hangul(nfd_no));
-  assert!(NFD::is_nfd_hangul(nfd_dal));
-  assert!(NFD::is_nfd_hangul(nfd_man));
-  assert!(NFD::is_nfd_hangul(nfd_han));
+  assert!(Nfd::is_nfd_hangul(nfd_ga));
+  assert!(Nfd::is_nfd_hangul(nfd_no));
+  assert!(Nfd::is_nfd_hangul(nfd_dal));
+  assert!(Nfd::is_nfd_hangul(nfd_man));
+  assert!(Nfd::is_nfd_hangul(nfd_han));
 
-  assert!(!NFD::is_nfd_hangul("가"));
-  assert!(!NFD::is_nfd_hangul("ᄀ"));
-  assert!(!NFD::is_nfd_hangul("ᅡ"));
-  assert!(!NFD::is_nfd_hangul("ᄀ가"));
-  assert!(!NFD::is_nfd_hangul("가ᅡ"));
-  assert!(!NFD::is_nfd_hangul("갈ᆫ"));
-  assert!(!NFD::is_nfd_hangul("abc"));
-  assert!(!NFD::is_nfd_hangul("ㄱㅏ"));
-  assert!(!NFD::is_nfd_hangul(""));
+  assert!(!Nfd::is_nfd_hangul("가"));
+  assert!(!Nfd::is_nfd_hangul("ᄀ"));
+  assert!(!Nfd::is_nfd_hangul("ᅡ"));
+  assert!(!Nfd::is_nfd_hangul("ᄀ가"));
+  assert!(!Nfd::is_nfd_hangul("가ᅡ"));
+  assert!(!Nfd::is_nfd_hangul("갈ᆫ"));
+  assert!(!Nfd::is_nfd_hangul("abc"));
+  assert!(!Nfd::is_nfd_hangul("ㄱㅏ"));
+  assert!(!Nfd::is_nfd_hangul(""));
 }
