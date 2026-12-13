@@ -127,6 +127,9 @@ examples/**/.vite/
 # GitHub related
 .github/prompts
 
+# Agent skill verification evidence
+.agents/skills/*/artifacts/
+
 # macOS
 .DS_Store
 .AppleDouble

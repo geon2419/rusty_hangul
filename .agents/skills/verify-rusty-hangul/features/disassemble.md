@@ -1,0 +1,37 @@
+# Disassemble syllables
+
+Disassemble turns each Hangul syllable into compatibility jamo (NFC and NFD both count as one unit). Non-Hangul characters pass through. The browser demo exposes this as `분해하기`; Node exposes `Hangul#disassemble()`.
+
+## Sub-features
+
+- `disassemble-default` runs 분해하기 on the demo's default `안녕하세요`.
+- `disassemble-custom` replaces the input and disassembles a different string, including a mixed-script value.
+- `disassemble-compound` disassembles a syllable with a compound batchim (`값` → `ㄱㅏㅂㅅ`).
+- `disassemble-node` returns the same flat jamo string from the Node addon.
+
+## How to get to it (user POV)
+
+- Open the WASM demo and choose `분해하기`.
+- From application code: `new Hangul(text).disassemble()` (Node) or `disassemble(text)` after WASM `init`.
+
+## Driving it with Playwright MCP
+
+Preconditions:
+
+- `control-hangul doctor` reports the expected URL and that this run owns the port.
+- The demo heading is `한글 WASM 데모`.
+- Input `#inputText` is `안녕하세요` unless a step changes it.
+
+- **Open demo.** Navigate to `control-hangul url`. Snapshot. The heading `한글 WASM 데모` is visible and `#inputText` contains `안녕하세요`. Capture `artifacts/disassemble/before.png`.
+- **Default disassemble.** Choose `분해하기`. Click the button named `분해하기`. Wait until the text `ㅇㅏㄴㄴㅕㅇㅎㅏㅅㅔㅇㅛ` appears under `결과:`. If the region stays empty, wait and click once more (WASM init). Capture `artifacts/disassemble/after-default.png` and write that string to `artifacts/disassemble/result.txt`.
+- **Custom input.** Fill `#inputText` with `가A값!` (Playwright fill/type, not a bare `.value` assignment). Choose `분해하기`. The result is `ㄱㅏAㄱㅏㅂㅅ!`.
+- **Compound batchim.** Fill `#inputText` with `값`. Choose `분해하기`. The result is `ㄱㅏㅂㅅ`.
+- **Node entry.** Run `.agents/skills/verify-rusty-hangul/bin/control-hangul node disassemble --text "안녕하세요"`. Exit code `0` and stdout `{"ok":true,"op":"disassemble","result":"ㅇㅏㄴㄴㅕㅇㅎㅏㅅㅔㅇㅛ"}`.
+- **Proof.** Snapshot the after state to `artifacts/disassemble/after.aria.md`. The screenshot and snapshot show heading `한글 WASM 데모`, the input used, and the jamo result. Keep the Node JSON beside them if the Node entry was driven.
+
+## Gotchas
+
+- `initHangul()` is fire-and-forget. A click before WASM init yields an empty `결과:` even when the input is non-empty.
+- Empty input makes `분해하기` a no-op; the previous result remains. That is not a new disassemble proof.
+- The demo uses flat `disassemble()`, not `disassembleToGroups()`. Do not assert grouped arrays from the browser.
+- Page `<title>` is still `Vite + React + TS`. Identify the app by the `한글 WASM 데모` heading.
