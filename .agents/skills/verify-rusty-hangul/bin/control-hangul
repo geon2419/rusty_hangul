@@ -131,21 +131,52 @@ canonical_path() {
 const fs = require("fs");
 const path = require("path");
 
-const input = process.env.CANONICALIZE_PATH;
-const absolute = path.isAbsolute(input) ? input : path.join(process.cwd(), input);
-const missing = [];
-let current = absolute;
-
-while (!fs.existsSync(current)) {
-  const parent = path.dirname(current);
-  if (parent === current) break;
-  missing.unshift(path.basename(current));
-  current = parent;
+function joinRaw(parent, child) {
+  return parent === "/" ? `/${child}` : `${parent}/${child}`;
 }
 
-let resolved = fs.realpathSync(current);
-if (missing.length > 0) resolved = path.resolve(resolved, ...missing);
-console.log(resolved);
+function canonicalize(input, depth) {
+  if (depth > 40) throw new Error("too many symbolic links");
+
+  const absolute = input.startsWith("/") ? input : `${process.cwd()}/${input}`;
+  const components = absolute.split("/").slice(1);
+  let current = "/";
+
+  for (let index = 0; index < components.length; index += 1) {
+    const component = components[index];
+    if (component === "" || component === ".") continue;
+
+    if (component === "..") {
+      current = path.posix.dirname(current);
+      continue;
+    }
+
+    const parent = current;
+    const candidate = joinRaw(parent, component);
+    let stat;
+    try {
+      stat = fs.lstatSync(candidate);
+    } catch {
+      current = candidate;
+      continue;
+    }
+
+    if (!stat.isSymbolicLink()) {
+      current = candidate;
+      continue;
+    }
+
+    const target = fs.readlinkSync(candidate);
+    const rest = components.slice(index + 1).join("/");
+    const targetPath = target.startsWith("/") ? target : joinRaw(parent, target);
+    const combined = rest ? `${targetPath}/${rest}` : targetPath;
+    return canonicalize(combined, depth + 1);
+  }
+
+  return current;
+}
+
+console.log(canonicalize(process.env.CANONICALIZE_PATH, 0));
 '
 }
 
