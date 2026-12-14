@@ -123,8 +123,7 @@ cmd_launch() {
   mkdir -p "$STATE_DIR" "$ARTIFACTS_DIR"
 
   if [[ -f "$STATE_FILE" ]]; then
-    # shellcheck disable=SC1090
-    source "$STATE_FILE"
+    load_state
     if pid_alive "${PID:-}" && [[ "$(listening_pid "$PORT")" == "$PID" || "$(listening_pid "$PORT")" == *"$PID"* ]]; then
       echo "already running url=$URL pid=$PID run_id=$RUN_ID"
       exit 0
@@ -271,8 +270,7 @@ cmd_cleanup() {
     echo "control-hangul cleanup: nothing to stop ($STATE_FILE absent)"
     exit 0
   fi
-  # shellcheck disable=SC1090
-  source "$STATE_FILE"
+  load_state
   if pid_alive "${PID:-}"; then
     kill_tree "$PID"
     wait_dead "$PID"
