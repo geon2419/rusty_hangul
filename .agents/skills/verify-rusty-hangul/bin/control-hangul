@@ -125,22 +125,36 @@ validate_state_dir_path() {
   esac
 }
 
-artifacts_dir_is_within_state_dir() {
-  local relation
-  relation="$(python3 - "$STATE_DIR" "$ARTIFACTS_DIR" <<'PY'
-import os
-import sys
+canonical_path() {
+  local input="$1"
+  CANONICALIZE_PATH="$input" bun -e '
+const fs = require("fs");
+const path = require("path");
 
-state_dir = os.path.realpath(sys.argv[1])
-artifacts_dir = os.path.realpath(sys.argv[2])
-print("inside" if artifacts_dir == state_dir or artifacts_dir.startswith(state_dir + os.sep) else "outside")
-PY
-)"
-  [[ "$relation" == "inside" ]]
+const input = process.env.CANONICALIZE_PATH;
+const absolute = path.isAbsolute(input) ? input : path.join(process.cwd(), input);
+const missing = [];
+let current = absolute;
+
+while (!fs.existsSync(current)) {
+  const parent = path.dirname(current);
+  if (parent === current) break;
+  missing.unshift(path.basename(current));
+  current = parent;
+}
+
+let resolved = fs.realpathSync(current);
+if (missing.length > 0) resolved = path.resolve(resolved, ...missing);
+console.log(resolved);
+'
 }
 
 validate_path_relationships() {
-  if artifacts_dir_is_within_state_dir; then
+  local canonical_state canonical_artifacts
+  canonical_state="$(canonical_path "$STATE_DIR")"
+  canonical_artifacts="$(canonical_path "$ARTIFACTS_DIR")"
+
+  if [[ "$canonical_artifacts" == "$canonical_state" || "$canonical_artifacts" == "$canonical_state"/* ]]; then
     echo "control-hangul: HANGUL_VERIFY_ARTIFACTS must not be inside HANGUL_VERIFY_STATE_DIR: $ARTIFACTS_DIR" >&2
     exit 2
   fi
@@ -365,7 +379,7 @@ cmd_node() {
 }
 
 cmd_artifacts_dir() {
-  need_cmd python3
+  need_cmd bun
   validate_state_dir_path
   validate_path_relationships
   mkdir -p "$ARTIFACTS_DIR"
