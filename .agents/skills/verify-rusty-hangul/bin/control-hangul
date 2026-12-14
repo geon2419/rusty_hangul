@@ -61,6 +61,18 @@ pid_alive() {
   [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null
 }
 
+pid_in_tree() {
+  local root="$1"
+  local target="$2"
+  local child
+
+  [[ "$root" == "$target" ]] && return 0
+  while read -r child; do
+    [[ -n "$child" ]] && pid_in_tree "$child" "$target" && return 0
+  done < <(pgrep -P "$root" 2>/dev/null || true)
+  return 1
+}
+
 kill_tree() {
   local pid="$1"
   local child
@@ -118,13 +130,14 @@ cmd_launch() {
   need_cmd wasm-pack
   need_cmd curl
   need_cmd lsof
+  need_cmd pgrep
   need_cmd python3
 
   mkdir -p "$STATE_DIR" "$ARTIFACTS_DIR"
 
   if [[ -f "$STATE_FILE" ]]; then
     load_state
-    if pid_alive "${PID:-}" && [[ "$(listening_pid "$PORT")" == "$PID" || "$(listening_pid "$PORT")" == *"$PID"* ]]; then
+    if pid_alive "${PID:-}" && pid_in_tree "$PID" "$(listening_pid "$PORT")"; then
       echo "already running url=$URL pid=$PID run_id=$RUN_ID"
       exit 0
     fi
@@ -194,6 +207,7 @@ cmd_launch() {
 cmd_doctor() {
   need_cmd curl
   need_cmd lsof
+  need_cmd pgrep
 
   load_state
 
@@ -208,19 +222,9 @@ cmd_doctor() {
     echo "control-hangul doctor: nothing listening on $HOST:$PORT" >&2
     exit 1
   fi
-  if [[ "$occupant" != "$PID" ]]; then
-    local child
-    local owns=0
-    while read -r child; do
-      if [[ "$child" == "$occupant" ]]; then
-        owns=1
-        break
-      fi
-    done < <(pgrep -P "$PID" 2>/dev/null || true)
-    if [[ "$owns" -ne 1 ]]; then
-      echo "control-hangul doctor: port $PORT is pid $occupant, not our tree (root $PID). Do not drive it." >&2
-      exit 1
-    fi
+  if ! pid_in_tree "$PID" "$occupant"; then
+    echo "control-hangul doctor: port $PORT is pid $occupant, not our tree (root $PID). Do not drive it." >&2
+    exit 1
   fi
 
   if [[ ! -f "$REPO_ROOT/wasm/pkg/hangul.js" || ! -f "$REPO_ROOT/wasm/pkg/hangul_bg.wasm" ]]; then
