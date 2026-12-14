@@ -114,7 +114,7 @@ Standards:
 .agents/skills/verify-rusty-hangul/bin/control-hangul cleanup
 ```
 
-Kills only the PID tree written by `launch` (TERM, then KILL if needed), then deletes `/tmp/rusty-hangul-verify-$RUN_ID`. Does **not** delete `artifacts/`. Does not kill by process name (`vite`, `bun`). Does not remove `wasm/pkg` (build cache). After a failed iteration, run cleanup before the next launch so ports are not stranded.
+Kills only the PID tree written by `launch` (TERM, then KILL if needed), then deletes the configured state directory. Does **not** delete `artifacts/`; keep `HANGUL_VERIFY_ARTIFACTS` outside the state directory. Does not kill by process name (`vite`, `bun`). Does not remove `wasm/pkg` (build cache). After a failed iteration, run cleanup before the next launch so ports are not stranded.
 
 ## Helpers
 

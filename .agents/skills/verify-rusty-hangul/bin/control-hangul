@@ -36,7 +36,7 @@ Environment:
   HANGUL_VERIFY_PORT       listen port (default: 5417). Do not use 5173 (user Vite).
   HANGUL_VERIFY_HOST       bind/check host (default: 127.0.0.1)
   HANGUL_VERIFY_STATE_DIR  override state directory (must be empty or harness-owned)
-  HANGUL_VERIFY_ARTIFACTS evidence directory (default: skill artifacts/)
+  HANGUL_VERIFY_ARTIFACTS evidence directory (default: skill artifacts/; must not be inside state dir)
 
 Never drive a Vite instance this helper did not start. Two verification
 instances may run side by side only with distinct RUN_ID and PORT values.
@@ -125,8 +125,30 @@ validate_state_dir_path() {
   esac
 }
 
+artifacts_dir_is_within_state_dir() {
+  local relation
+  relation="$(python3 - "$STATE_DIR" "$ARTIFACTS_DIR" <<'PY'
+import os
+import sys
+
+state_dir = os.path.realpath(sys.argv[1])
+artifacts_dir = os.path.realpath(sys.argv[2])
+print("inside" if artifacts_dir == state_dir or artifacts_dir.startswith(state_dir + os.sep) else "outside")
+PY
+)"
+  [[ "$relation" == "inside" ]]
+}
+
+validate_path_relationships() {
+  if artifacts_dir_is_within_state_dir; then
+    echo "control-hangul: HANGUL_VERIFY_ARTIFACTS must not be inside HANGUL_VERIFY_STATE_DIR: $ARTIFACTS_DIR" >&2
+    exit 2
+  fi
+}
+
 validate_launch_config() {
   validate_state_dir_path
+  validate_path_relationships
   if ! valid_run_id "$RUN_ID"; then
     echo "control-hangul: invalid HANGUL_VERIFY_RUN_ID: $RUN_ID" >&2
     exit 2
@@ -199,12 +221,14 @@ cmd_launch() {
   need_cmd ls
 
   validate_launch_config
-  mkdir -p "$STATE_DIR" "$ARTIFACTS_DIR"
+  mkdir -p "$STATE_DIR"
 
   if [[ ! -f "$MARKER_FILE" && -n "$(ls -A "$STATE_DIR" 2>/dev/null)" ]]; then
     echo "control-hangul: $STATE_DIR exists and is not harness-owned; choose another HANGUL_VERIFY_STATE_DIR" >&2
     exit 3
   fi
+
+  mkdir -p "$ARTIFACTS_DIR"
 
   if [[ -f "$STATE_FILE" ]]; then
     load_state
@@ -341,6 +365,9 @@ cmd_node() {
 }
 
 cmd_artifacts_dir() {
+  need_cmd python3
+  validate_state_dir_path
+  validate_path_relationships
   mkdir -p "$ARTIFACTS_DIR"
   echo "$ARTIFACTS_DIR"
 }
