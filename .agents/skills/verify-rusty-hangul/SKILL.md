@@ -30,7 +30,7 @@ export HANGUL_VERIFY_PORT=5417   # distinct port per concurrent run
 
 The demo is stateless. Two instances may share `wasm/pkg` after it is built. They must not share a port. **Refuse to drive any listener this run did not start** — including a developer's `bun run dev` on 5173.
 
-Ready in the browser: heading `한글 WASM 데모`, textbox labelled `한글 입력:` (id `inputText`, default value `안녕하세요`), buttons `분해하기` and `초성 추출`, heading `결과:`. `initHangul()` in `App.tsx` is not awaited; after load, click and wait for result text rather than a fixed sleep. If the first click leaves `결과:` empty, wait and click again (WASM not finished init).
+Ready in the browser: heading `한글 WASM 데모`, textbox labelled `한글 입력:` (id `inputText`, default value `안녕하세요`), buttons `분해하기` and `초성 추출`, heading `결과:`. The buttons stay disabled until `initHangul()` resolves. Click only an enabled button, then wait for result text rather than a fixed sleep. If that first enabled click leaves `결과:` empty, treat it as a product failure.
 
 Teardown: `control-hangul cleanup` (see Cleanup).
 
@@ -65,7 +65,7 @@ Fill `#inputText` with Playwright fill/type so React `onChange` fires. Setting `
 ```sh
 .agents/skills/verify-rusty-hangul/bin/control-hangul url
 # then Playwright: navigate, snapshot, fill #inputText, click 분해하기 or 초성 추출
-# wait for the expected result string (WASM init race)
+# wait for the button to become enabled, then for the expected result string
 ```
 
 **Node (published `import { Hangul, assemble } from "node"`):**

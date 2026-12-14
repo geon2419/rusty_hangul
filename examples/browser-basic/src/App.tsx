@@ -2,22 +2,34 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import initHangul, { disassemble, getChoseong } from "../../../wasm/pkg/hangul";
 
-type Wasm = {
-	disassemble: (text: string) => string;
-	getChoseong: (text: string) => string;
-};
+type WasmStatus = "loading" | "ready" | "error";
 
 function App() {
 	const [inputText, setInputText] = useState<string>("안녕하세요");
 	const [result, setResult] = useState<string>("");
-	const [wasm] = useState<Wasm>({
-		disassemble,
-		getChoseong,
-	});
+	const [wasmStatus, setWasmStatus] = useState<WasmStatus>("loading");
 
 	useEffect(() => {
-		initHangul();
+		let cancelled = false;
+
+		initHangul()
+			.then(() => {
+				if (!cancelled) {
+					setWasmStatus("ready");
+				}
+			})
+			.catch(() => {
+				if (!cancelled) {
+					setWasmStatus("error");
+				}
+			});
+
+		return () => {
+			cancelled = true;
+		};
 	}, []);
+
+	const wasmReady = wasmStatus === "ready";
 
 	return (
 		<div className="container">
@@ -36,10 +48,10 @@ function App() {
 			<div className="button-group">
 				<button
 					type="button"
+					disabled={!wasmReady}
 					onClick={() => {
 						if (inputText) {
-							const disassembled = wasm?.disassemble(inputText);
-							setResult(disassembled);
+							setResult(disassemble(inputText));
 						}
 					}}
 				>
@@ -47,16 +59,20 @@ function App() {
 				</button>
 				<button
 					type="button"
+					disabled={!wasmReady}
 					onClick={() => {
 						if (inputText) {
-							const choseong = wasm?.getChoseong(inputText);
-							setResult(choseong);
+							setResult(getChoseong(inputText));
 						}
 					}}
 				>
 					초성 추출
 				</button>
 			</div>
+
+			{wasmStatus === "error" && (
+				<p role="alert">WASM을 초기화하지 못했습니다.</p>
+			)}
 
 			<div className="result">
 				<h3>결과:</h3>
