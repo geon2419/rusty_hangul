@@ -16,7 +16,7 @@ This directory is the maintained source for verifying rusty_hangul's user-facing
 - Start every recipe from the baseline unless its preconditions say otherwise.
 - Browser: Playwright MCP (or CDP). Prefer the labelled textbox `#inputText` and button accessible names `분해하기` / `초성 추출`. Fill via fill/type, not a raw DOM `.value` write.
 - Node: `control-hangul node` only. Treat every flag as literal.
-- After WASM-backed clicks, wait for the expected result string; `initHangul()` is not awaited.
+- The demo buttons are disabled until WASM initialization finishes. After clicking an enabled button, wait for the expected result string; do not retry merely because the first result is empty.
 - Restore the default input `안녕하세요` after a mutation if another feature will reuse the same page. Do not remove proof artifacts during cleanup.
 
 ## Proof and skip reporting
