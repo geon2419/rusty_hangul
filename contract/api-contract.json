@@ -1,0 +1,202 @@
+{
+  "exports": {
+    "node": [
+      "Hangul",
+      "HangulCharUnit",
+      "ChoseongMatch",
+      "assemble",
+      "AssemblePolicy"
+    ],
+    "wasm": [
+      "HangulCharUnit",
+      "ChoseongMatch",
+      "assemble",
+      "containsChoseong",
+      "disassemble",
+      "disassembleToGroups",
+      "findChoseong",
+      "getChoseong",
+      "hangulLen",
+      "hasBatchim",
+      "josa",
+      "josaParticle",
+      "unitAt"
+    ]
+  },
+  "policies": ["next-syllable", "compound-final"],
+  "unitFields": ["original", "isHangul", "choseong", "jungseong", "jongseong"],
+  "matchFields": ["start", "end", "byteStart", "byteEnd"],
+  "cases": [
+    {
+      "id": "disassemble-hangul",
+      "op": "disassemble",
+      "text": "안녕하세요",
+      "expect": "ㅇㅏㄴㄴㅕㅇㅎㅏㅅㅔㅇㅛ"
+    },
+    {
+      "id": "disassemble-mixed",
+      "op": "disassemble",
+      "text": "가A값!",
+      "expect": "ㄱㅏAㄱㅏㅂㅅ!"
+    },
+    {
+      "id": "disassemble-to-groups",
+      "op": "disassembleToGroups",
+      "text": "가A값!",
+      "shape": "groups",
+      "expect": [["ㄱ", "ㅏ"], ["A"], ["ㄱ", "ㅏ", "ㅂ", "ㅅ"], ["!"]]
+    },
+    {
+      "id": "get-choseong",
+      "op": "getChoseong",
+      "text": "가A값!",
+      "expect": "ㄱAㄱ!"
+    },
+    {
+      "id": "has-batchim-true",
+      "op": "hasBatchim",
+      "text": "값!",
+      "expect": true
+    },
+    {
+      "id": "has-batchim-false",
+      "op": "hasBatchim",
+      "text": "가",
+      "expect": false
+    },
+    {
+      "id": "length",
+      "op": "length",
+      "text": "가A값!",
+      "expect": 4
+    },
+    {
+      "id": "unit-hangul",
+      "op": "unitAt",
+      "text": "가A값!",
+      "args": [0],
+      "shape": "unit",
+      "expect": {
+        "original": "가",
+        "isHangul": true,
+        "choseong": "ㄱ",
+        "jungseong": "ㅏ",
+        "jongseong": null
+      }
+    },
+    {
+      "id": "unit-non-hangul",
+      "op": "unitAt",
+      "text": "가A값!",
+      "args": [1],
+      "shape": "unit",
+      "expect": {
+        "original": "A",
+        "isHangul": false,
+        "choseong": null,
+        "jungseong": null,
+        "jongseong": null
+      }
+    },
+    {
+      "id": "unit-out-of-range",
+      "op": "unitAt",
+      "text": "가A값!",
+      "args": [4],
+      "shape": "unit",
+      "expect": null
+    },
+    {
+      "id": "unit-nfd",
+      "op": "unitAt",
+      "text": "간",
+      "args": [0],
+      "shape": "unit",
+      "expect": {
+        "original": "간",
+        "isHangul": true,
+        "choseong": "ㄱ",
+        "jungseong": "ㅏ",
+        "jongseong": "ㄴ"
+      }
+    },
+    {
+      "id": "josa",
+      "op": "josa",
+      "text": "값!",
+      "args": ["을/를"],
+      "expect": "값을!"
+    },
+    {
+      "id": "josa-particle",
+      "op": "josaParticle",
+      "text": "사과",
+      "args": ["을/를"],
+      "expect": "를"
+    },
+    {
+      "id": "contains-choseong-true",
+      "op": "containsChoseong",
+      "text": "한글",
+      "args": ["ㅎㄱ"],
+      "expect": true
+    },
+    {
+      "id": "contains-choseong-false",
+      "op": "containsChoseong",
+      "text": "한글",
+      "args": ["ㄱㅎ"],
+      "expect": false
+    },
+    {
+      "id": "find-choseong",
+      "op": "findChoseong",
+      "text": "한글",
+      "args": ["한ㄱ"],
+      "shape": "match",
+      "expect": { "start": 0, "end": 2, "byteStart": 0, "byteEnd": 6 }
+    },
+    {
+      "id": "assemble-basic",
+      "op": "assemble",
+      "text": "ㄱㅏㅂㅅ",
+      "expect": "값"
+    },
+    {
+      "id": "assemble-default-policy",
+      "op": "assemble",
+      "text": "ㄱㅏㄱㅅㅏ",
+      "expect": "각사"
+    },
+    {
+      "id": "assemble-next-syllable",
+      "op": "assemble",
+      "text": "ㄱㅏㄱㅅㅏ",
+      "policy": "next-syllable",
+      "expect": "각사"
+    },
+    {
+      "id": "assemble-compound-final",
+      "op": "assemble",
+      "text": "ㄱㅏㄱㅅㅏ",
+      "policy": "compound-final",
+      "expect": "갃ㅏ"
+    }
+  ],
+  "errorCases": [
+    {
+      "id": "assemble-invalid-policy",
+      "op": "assemble",
+      "text": "ㄱㅏ",
+      "policy": "unknown",
+      "expectError": true
+    },
+    {
+      "id": "josa-invalid-pair",
+      "op": "josa",
+      "text": "사과",
+      "args": ["을"],
+      "expectError": true
+    }
+  ]
+}
