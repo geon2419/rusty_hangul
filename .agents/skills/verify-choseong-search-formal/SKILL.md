@@ -90,22 +90,10 @@ This is exhaustive bounded verification, not a proof for every possible string. 
 
 The ordinary Rust tests already include separate exhaustive checks over all modern Hangul syllables for disassembly and assemble round-tripping. Those are useful context but are not this check.
 
-## Coverage and synchronization record
+## Freshness rule
 
-Verification last confirmed against product code at commit:
+There is no hand-maintained synchronization commit. The harness is part of the normal Rust test surface, so the commit under test is the synchronization point. Do not copy a product commit hash into this document.
 
-```text
-d705b09d51c333ac1506a2594f71672c017016f9
-```
+The machine-enforced rule is narrow: product behavior and the independent reference implementation must not drift silently. If they disagree in the enumerated domain, `cargo test -p rusty_hangul --test formal_choseong_search` fails. That failure does not prove which side is wrong; compare the implementation with the documented semantics before changing either one.
 
-At that commit the check passes with the exact 1,233,321-case count shown above. The product files it describes are the files in the coverage table. The verification harness and this skill do not alter product behavior.
-
-When any covered product file changes after that commit, treat this verification as stale until you have:
-
-1. read the changed implementation and the reference harness side by side,
-2. confirmed that the reference grammar and matcher still describe the intended documented semantics,
-3. run the command in this skill,
-4. updated the harness for intentional semantic changes and proved the updated harness can still fail on a representative broken variant, and
-5. only then replaced the commit above with the new product-code commit.
-
-Do not move the synchronization commit forward merely because the command passes; first confirm the verification still describes the code at that commit.
+A pass also does not prove that the reference semantics matches product intent. When intentionally changing the documented rules, the owner must review and update the independent reference parser and matcher in the same change. For a regression fix or refactoring that is not meant to change the rules, do not edit the reference merely to make a failure disappear.
