@@ -1,4 +1,9 @@
-test:
+check-version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    bun scripts/check-version.ts
+
+test: check-version
     #!/usr/bin/env bash
     set -euo pipefail
     cargo test --workspace --all-targets
