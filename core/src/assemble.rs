@@ -68,7 +68,7 @@ pub fn assemble_with_policy(string: &str, policy: AssemblePolicy) -> String {
 
         if !candidate_starts_syllable {
           if let Some(second) = second {
-            if let Some(complex_index) = complex_jongseong_index(candidate, second) {
+            if let Some(complex_index) = Jongseong::complex_compatibility_index(candidate, second) {
               let second_starts_syllable = Choseong::compatibility_index(second).is_some()
                 && chars
                   .get(index + 4)
@@ -103,25 +103,6 @@ pub fn assemble_with_policy(string: &str, policy: AssemblePolicy) -> String {
   }
 
   result
-}
-
-fn complex_jongseong_index(first: char, second: char) -> Option<usize> {
-  let compound = match (first, second) {
-    ('ㄱ', 'ㅅ') => 'ㄳ',
-    ('ㄴ', 'ㅈ') => 'ㄵ',
-    ('ㄴ', 'ㅎ') => 'ㄶ',
-    ('ㄹ', 'ㄱ') => 'ㄺ',
-    ('ㄹ', 'ㅁ') => 'ㄻ',
-    ('ㄹ', 'ㅂ') => 'ㄼ',
-    ('ㄹ', 'ㅅ') => 'ㄽ',
-    ('ㄹ', 'ㅌ') => 'ㄾ',
-    ('ㄹ', 'ㅍ') => 'ㄿ',
-    ('ㄹ', 'ㅎ') => 'ㅀ',
-    ('ㅂ', 'ㅅ') => 'ㅄ',
-    _ => return None,
-  };
-
-  Jongseong::compatibility_index(compound)
 }
 
 fn compose_syllable(choseong_index: usize, jungseong_index: usize, jongseong_index: usize) -> char {
