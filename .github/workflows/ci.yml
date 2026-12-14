@@ -56,7 +56,10 @@ jobs:
       - name: Build Node bindings
         run: bun run node:build
 
-      - name: Run Node binding tests
+      - name: Build WASM bindings
+        run: bun run wasm:build
+
+      - name: Run binding tests
         run: bun test
 
       - name: Run WASM binding tests
