@@ -17,6 +17,7 @@ STATE_DIR="${HANGUL_VERIFY_STATE_DIR:-/tmp/rusty-hangul-verify-$RUN_ID}"
 STATE_FILE="$STATE_DIR/state.env"
 PID_FILE="$STATE_DIR/vite.pid"
 LOG_FILE="$STATE_DIR/vite.log"
+MARKER_FILE="$STATE_DIR/.control-hangul-owned"
 
 usage() {
   cat <<EOF
@@ -34,7 +35,7 @@ Environment:
   HANGUL_VERIFY_RUN_ID     isolate concurrent runs (default: default)
   HANGUL_VERIFY_PORT       listen port (default: 5417). Do not use 5173 (user Vite).
   HANGUL_VERIFY_HOST       bind/check host (default: 127.0.0.1)
-  HANGUL_VERIFY_STATE_DIR  override state directory
+  HANGUL_VERIFY_STATE_DIR  override state directory (must be empty or harness-owned)
   HANGUL_VERIFY_ARTIFACTS evidence directory (default: skill artifacts/)
 
 Never drive a Vite instance this helper did not start. Two verification
@@ -95,25 +96,87 @@ wait_dead() {
   kill -9 "$pid" 2>/dev/null || true
 }
 
+valid_run_id() {
+  [[ "$1" =~ ^[A-Za-z0-9._-]+$ ]]
+}
+
+valid_host() {
+  [[ "$1" != "." && "$1" != ".." && "$1" =~ ^[A-Za-z0-9._:-]+$ ]]
+}
+
+valid_port() {
+  [[ "$1" =~ ^[0-9]+$ ]] && (( 10#$1 >= 1 && 10#$1 <= 65535 ))
+}
+
+valid_pid() {
+  [[ "$1" =~ ^[0-9]+$ ]] && (( 10#$1 > 0 ))
+}
+
+validate_state_dir_path() {
+  if [[ "$STATE_DIR" != /* || "$STATE_DIR" =~ ^/+$ || "$STATE_DIR" == *$'\n'* || "$STATE_DIR" == *$'\r'* ]]; then
+    echo "control-hangul: HANGUL_VERIFY_STATE_DIR must be a single absolute path: $STATE_DIR" >&2
+    exit 2
+  fi
+  case "/$STATE_DIR/" in
+    */../*)
+      echo "control-hangul: HANGUL_VERIFY_STATE_DIR must not contain '..': $STATE_DIR" >&2
+      exit 2
+      ;;
+  esac
+}
+
+validate_launch_config() {
+  validate_state_dir_path
+  if ! valid_run_id "$RUN_ID"; then
+    echo "control-hangul: invalid HANGUL_VERIFY_RUN_ID: $RUN_ID" >&2
+    exit 2
+  fi
+  if ! valid_host "$HOST"; then
+    echo "control-hangul: invalid HANGUL_VERIFY_HOST: $HOST" >&2
+    exit 2
+  fi
+  if ! valid_port "$PORT"; then
+    echo "control-hangul: invalid HANGUL_VERIFY_PORT: $PORT" >&2
+    exit 2
+  fi
+}
+
+kv_value() {
+  awk -F= -v key="$2" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "$1" | tr -d "'"
+}
+
 load_state() {
   if [[ ! -f "$STATE_FILE" ]]; then
     echo "control-hangul: no state at $STATE_FILE (run launch first)" >&2
     exit 2
   fi
-  # shellcheck disable=SC1090
-  source "$STATE_FILE"
+  STATE_RUN_ID="$(kv_value "$STATE_FILE" RUN_ID)"
+  STATE_HOST="$(kv_value "$STATE_FILE" HOST)"
+  STATE_PORT="$(kv_value "$STATE_FILE" PORT)"
+  STATE_PID="$(kv_value "$STATE_FILE" PID)"
+  if ! valid_run_id "$STATE_RUN_ID" || ! valid_host "$STATE_HOST" || ! valid_port "$STATE_PORT" || ! valid_pid "$STATE_PID"; then
+    echo "control-hangul: invalid state at $STATE_FILE" >&2
+    exit 2
+  fi
+  URL="http://$STATE_HOST:$STATE_PORT/"
 }
 
 write_state() {
   mkdir -p "$STATE_DIR"
+  cat >"$MARKER_FILE" <<EOF
+OWNER=control-hangul
+RUN_ID=$RUN_ID
+HOST=$HOST
+PORT=$PORT
+PID=$1
+STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+EOF
   cat >"$STATE_FILE" <<EOF
-RUN_ID='$RUN_ID'
-HOST='$HOST'
-PORT='$PORT'
-URL='http://$HOST:$PORT/'
-PID='$1'
-REPO_ROOT='$REPO_ROOT'
-STARTED_AT='$(date -u +%Y-%m-%dT%H:%M:%SZ)'
+RUN_ID=$RUN_ID
+HOST=$HOST
+PORT=$PORT
+PID=$1
+STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOF
 }
 
@@ -132,13 +195,21 @@ cmd_launch() {
   need_cmd lsof
   need_cmd pgrep
   need_cmd python3
+  need_cmd awk
+  need_cmd ls
 
+  validate_launch_config
   mkdir -p "$STATE_DIR" "$ARTIFACTS_DIR"
+
+  if [[ ! -f "$MARKER_FILE" && -n "$(ls -A "$STATE_DIR" 2>/dev/null)" ]]; then
+    echo "control-hangul: $STATE_DIR exists and is not harness-owned; choose another HANGUL_VERIFY_STATE_DIR" >&2
+    exit 3
+  fi
 
   if [[ -f "$STATE_FILE" ]]; then
     load_state
-    if pid_alive "${PID:-}" && pid_in_tree "$PID" "$(listening_pid "$PORT")"; then
-      echo "already running url=$URL pid=$PID run_id=$RUN_ID"
+    if pid_alive "$STATE_PID" && pid_in_tree "$STATE_PID" "$(listening_pid "$STATE_PORT")"; then
+      echo "already running url=$URL pid=$STATE_PID run_id=$STATE_RUN_ID"
       exit 0
     fi
   fi
@@ -178,6 +249,7 @@ cmd_launch() {
   if [[ -z "$pid" ]]; then
     echo "control-hangul: detach did not write pid file; log:" >&2
     cat "$LOG_FILE" >&2 || true
+    rm -f "$LOG_FILE"
     exit 4
   fi
   write_state "$pid"
@@ -186,7 +258,7 @@ cmd_launch() {
     if ! pid_alive "$pid"; then
       echo "control-hangul: vite exited during launch; log:" >&2
       cat "$LOG_FILE" >&2
-      rm -f "$STATE_FILE" "$PID_FILE"
+      rm -f "$STATE_FILE" "$PID_FILE" "$LOG_FILE" "$MARKER_FILE"
       exit 4
     fi
     if page_has_demo "http://$HOST:$PORT/"; then
@@ -200,7 +272,7 @@ cmd_launch() {
   cat "$LOG_FILE" >&2
   kill_tree "$pid"
   wait_dead "$pid"
-  rm -f "$STATE_FILE" "$PID_FILE"
+  rm -f "$STATE_FILE" "$PID_FILE" "$LOG_FILE" "$MARKER_FILE"
   exit 4
 }
 
@@ -208,22 +280,24 @@ cmd_doctor() {
   need_cmd curl
   need_cmd lsof
   need_cmd pgrep
+  need_cmd awk
 
+  validate_state_dir_path
   load_state
 
-  if ! pid_alive "$PID"; then
-    echo "control-hangul doctor: recorded pid $PID is not running" >&2
+  if ! pid_alive "$STATE_PID"; then
+    echo "control-hangul doctor: recorded pid $STATE_PID is not running" >&2
     exit 1
   fi
 
   local occupant
-  occupant="$(listening_pid "$PORT")"
+  occupant="$(listening_pid "$STATE_PORT")"
   if [[ -z "$occupant" ]]; then
-    echo "control-hangul doctor: nothing listening on $HOST:$PORT" >&2
+    echo "control-hangul doctor: nothing listening on $STATE_HOST:$STATE_PORT" >&2
     exit 1
   fi
-  if ! pid_in_tree "$PID" "$occupant"; then
-    echo "control-hangul doctor: port $PORT is pid $occupant, not our tree (root $PID). Do not drive it." >&2
+  if ! pid_in_tree "$STATE_PID" "$occupant"; then
+    echo "control-hangul doctor: port $STATE_PORT is pid $occupant, not our tree (root $STATE_PID). Do not drive it." >&2
     exit 1
   fi
 
@@ -242,10 +316,12 @@ cmd_doctor() {
     exit 1
   fi
 
-  echo "ok url=$URL pid=$PID run_id=$RUN_ID wasm=wasm/pkg/hangul.js"
+  echo "ok url=$URL pid=$STATE_PID run_id=$STATE_RUN_ID wasm=wasm/pkg/hangul.js"
 }
 
 cmd_url() {
+  need_cmd awk
+  validate_state_dir_path
   load_state
   echo "$URL"
 }
@@ -270,19 +346,45 @@ cmd_artifacts_dir() {
 }
 
 cmd_cleanup() {
+  need_cmd awk
+  need_cmd pgrep
+  need_cmd lsof
+
+  validate_state_dir_path
   if [[ ! -f "$STATE_FILE" ]]; then
     echo "control-hangul cleanup: nothing to stop ($STATE_FILE absent)"
     exit 0
   fi
   load_state
-  if pid_alive "${PID:-}"; then
-    kill_tree "$PID"
-    wait_dead "$PID"
+
+  if [[ ! -f "$MARKER_FILE" ]]; then
+    echo "control-hangul cleanup: $STATE_DIR is not harness-owned; refusing to stop or delete" >&2
+    exit 1
   fi
-  rm -f "$STATE_FILE" "$PID_FILE"
-  # Keep the log for a moment of debugging, then drop the state dir.
-  rm -rf "$STATE_DIR"
-  echo "stopped pid=${PID:-none} port=${PORT:-none} (artifacts kept at $ARTIFACTS_DIR)"
+  local marker_owner marker_run_id marker_host marker_port marker_pid
+  marker_owner="$(kv_value "$MARKER_FILE" OWNER)"
+  marker_run_id="$(kv_value "$MARKER_FILE" RUN_ID)"
+  marker_host="$(kv_value "$MARKER_FILE" HOST)"
+  marker_port="$(kv_value "$MARKER_FILE" PORT)"
+  marker_pid="$(kv_value "$MARKER_FILE" PID)"
+  if [[ "$marker_owner" != "control-hangul" || "$marker_run_id" != "$STATE_RUN_ID" || "$marker_host" != "$STATE_HOST" || "$marker_port" != "$STATE_PORT" || "$marker_pid" != "$STATE_PID" ]]; then
+    echo "control-hangul cleanup: $STATE_DIR marker does not match state; refusing to stop or delete" >&2
+    exit 1
+  fi
+
+  if pid_alive "$STATE_PID"; then
+    local occupant
+    occupant="$(listening_pid "$STATE_PORT")"
+    if [[ -n "$occupant" ]] && ! pid_in_tree "$STATE_PID" "$occupant"; then
+      echo "control-hangul cleanup: port $STATE_PORT is pid $occupant, not our tree (root $STATE_PID); refusing to kill" >&2
+      exit 1
+    fi
+    kill_tree "$STATE_PID"
+    wait_dead "$STATE_PID"
+  fi
+  rm -f "$STATE_FILE" "$PID_FILE" "$LOG_FILE" "$MARKER_FILE"
+  rmdir "$STATE_DIR" 2>/dev/null || true
+  echo "stopped pid=$STATE_PID port=$STATE_PORT run_id=$STATE_RUN_ID (artifacts kept at $ARTIFACTS_DIR)"
 }
 
 main() {
