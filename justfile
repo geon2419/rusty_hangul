@@ -1,8 +1,11 @@
 test:
     #!/usr/bin/env bash
     set -euo pipefail
-    cargo test
+    cargo test --workspace --all-targets
+    cargo test --workspace --doc
+    bun run node:build
     bun test
+    (cd wasm && wasm-pack test --node)
 
 bench:
     #!/usr/bin/env bash
