@@ -10,6 +10,20 @@ const COMPATIBILITY_JONGSEONG_MAPPING: [u32; 27] = [
   0x314C, 0x314D, 0x314E,
 ];
 
+const COMPLEX_JONGSEONGS: [(char, char, char); 11] = [
+  ('ㄱ', 'ㅅ', 'ㄳ'),
+  ('ㄴ', 'ㅈ', 'ㄵ'),
+  ('ㄴ', 'ㅎ', 'ㄶ'),
+  ('ㄹ', 'ㄱ', 'ㄺ'),
+  ('ㄹ', 'ㅁ', 'ㄻ'),
+  ('ㄹ', 'ㅂ', 'ㄼ'),
+  ('ㄹ', 'ㅅ', 'ㄽ'),
+  ('ㄹ', 'ㅌ', 'ㄾ'),
+  ('ㄹ', 'ㅍ', 'ㄿ'),
+  ('ㄹ', 'ㅎ', 'ㅀ'),
+  ('ㅂ', 'ㅅ', 'ㅄ'),
+];
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Jongseong {
   pub conjoining_value: char,
@@ -69,22 +83,20 @@ impl Jongseong {
       .map(|index| index + 1)
   }
 
+  pub(crate) fn complex_compatibility_index(first: char, second: char) -> Option<usize> {
+    COMPLEX_JONGSEONGS
+      .iter()
+      .find(|&&(left, right, _)| left == first && right == second)
+      .and_then(|&(_, _, compound)| Self::compatibility_index(compound))
+  }
+
   #[inline]
   pub fn decompose_complex_jongseong(&self) -> Vec<char> {
-    match self.compatibility_unicode {
-      0x3133 => vec!['ㄱ', 'ㅅ'],
-      0x3135 => vec!['ㄴ', 'ㅈ'],
-      0x3136 => vec!['ㄴ', 'ㅎ'],
-      0x313A => vec!['ㄹ', 'ㄱ'],
-      0x313B => vec!['ㄹ', 'ㅁ'],
-      0x313C => vec!['ㄹ', 'ㅂ'],
-      0x313D => vec!['ㄹ', 'ㅅ'],
-      0x313E => vec!['ㄹ', 'ㅌ'],
-      0x313F => vec!['ㄹ', 'ㅍ'],
-      0x3140 => vec!['ㄹ', 'ㅎ'],
-      0x3144 => vec!['ㅂ', 'ㅅ'],
-      _ => vec![self.compatibility_value],
-    }
+    COMPLEX_JONGSEONGS
+      .iter()
+      .find(|&&(_, _, compound)| compound == self.compatibility_value)
+      .map(|&(first, second, _)| vec![first, second])
+      .unwrap_or_else(|| vec![self.compatibility_value])
   }
 }
 

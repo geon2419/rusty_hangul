@@ -70,7 +70,11 @@ fn test_all_compound_jongseong_policy_boundaries() {
     let input = format!("ㄱㅏ{first}{second}ㅏ");
     let simple_final = compose_syllable(0, 0, Jongseong::compatibility_index(first).unwrap());
     let next_syllable = assemble(&format!("{second}ㅏ"));
-    let compound_final = compose_syllable(0, 0, complex_jongseong_index(first, second).unwrap());
+    let compound_final = compose_syllable(
+      0,
+      0,
+      Jongseong::complex_compatibility_index(first, second).unwrap(),
+    );
 
     assert_eq!(
       assemble(&input),
