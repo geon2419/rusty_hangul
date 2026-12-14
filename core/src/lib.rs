@@ -13,11 +13,14 @@
 //! assert_eq!(assemble("ㄱㅏㅂㅅ"), "값");
 //! ```
 
+#![forbid(unsafe_code)]
+
 mod assemble;
 mod choseong;
 mod choseong_search;
 mod hangul;
 mod hangul_letter;
+mod jamo;
 mod jongseong;
 mod josa;
 mod jungseong;

@@ -1,3 +1,5 @@
+use crate::jamo::jamo_char;
+
 const JUNGSEONG_BASE: u32 = 0x1161;
 const JUNGSEONG_LAST: u32 = 0x1175;
 
@@ -25,9 +27,9 @@ impl Jungseong {
       let compatibility_jamo = COMPATIBILITY_JUNGSEONG_MAPPING[(unicode - JUNGSEONG_BASE) as usize];
 
       return Self {
-        conjoining_value: unsafe { std::char::from_u32_unchecked(conjoining_jamo) },
+        conjoining_value: jamo_char(conjoining_jamo),
         conjoining_unicode: conjoining_jamo,
-        compatibility_value: unsafe { std::char::from_u32_unchecked(compatibility_jamo) },
+        compatibility_value: jamo_char(compatibility_jamo),
         compatibility_unicode: compatibility_jamo,
       };
     }
@@ -40,9 +42,9 @@ impl Jungseong {
         let conjoining_jamo = JUNGSEONG_BASE + position as u32;
 
         return Self {
-          conjoining_value: unsafe { std::char::from_u32_unchecked(conjoining_jamo) },
+          conjoining_value: jamo_char(conjoining_jamo),
           conjoining_unicode: conjoining_jamo,
-          compatibility_value: unsafe { std::char::from_u32_unchecked(unicode) },
+          compatibility_value: jamo_char(unicode),
           compatibility_unicode: unicode,
         };
       }

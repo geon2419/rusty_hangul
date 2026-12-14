@@ -1,3 +1,5 @@
+use crate::jamo::jamo_char;
+
 const CHOSEONG_BASE: u32 = 0x1100;
 const CHOSEONG_LAST: u32 = 0x1112;
 
@@ -24,9 +26,9 @@ impl Choseong {
       let compatibility_jamo = COMPATIBILITY_CHOSEONG_MAPPING[offset as usize];
 
       return Self {
-        conjoining_value: unsafe { std::char::from_u32_unchecked(unicode) },
+        conjoining_value: jamo_char(unicode),
         conjoining_unicode: unicode,
-        compatibility_value: unsafe { std::char::from_u32_unchecked(compatibility_jamo) },
+        compatibility_value: jamo_char(compatibility_jamo),
         compatibility_unicode: compatibility_jamo,
       };
     }
@@ -39,9 +41,9 @@ impl Choseong {
         let conjoining_jamo = CHOSEONG_BASE + position as u32;
 
         return Self {
-          conjoining_value: unsafe { std::char::from_u32_unchecked(conjoining_jamo) },
+          conjoining_value: jamo_char(conjoining_jamo),
           conjoining_unicode: conjoining_jamo,
-          compatibility_value: unsafe { std::char::from_u32_unchecked(unicode) },
+          compatibility_value: jamo_char(unicode),
           compatibility_unicode: unicode,
         };
       }
