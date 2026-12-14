@@ -1,12 +1,9 @@
-// 조합형 중성 범위
 const JUNGSEONG_BASE: u32 = 0x1161;
 const JUNGSEONG_LAST: u32 = 0x1175;
 
-// 호환형 중성 범위
 const COMPAT_JUNGSEONG_BASE: u32 = 0x314F;
 const COMPAT_JUNGSEONG_LAST: u32 = 0x3163;
 
-// 호환형 중성 매핑 테이블
 const COMPATIBILITY_JUNGSEONG_MAPPING: [u32; 21] = [
   0x314F, 0x3150, 0x3151, 0x3152, 0x3153, 0x3154, 0x3155, 0x3156, 0x3157, 0x3158, 0x3159, 0x315A,
   0x315B, 0x315C, 0x315D, 0x315E, 0x315F, 0x3160, 0x3161, 0x3162, 0x3163,
@@ -23,7 +20,6 @@ pub struct Jungseong {
 impl Jungseong {
   #[inline]
   pub fn new(unicode: u32) -> Self {
-    // 조합형 중성 범위 확인
     if Self::is_conjoining_jungseong(unicode) {
       let conjoining_jamo = unicode;
       let compatibility_jamo = COMPATIBILITY_JUNGSEONG_MAPPING[(unicode - JUNGSEONG_BASE) as usize];
@@ -36,7 +32,6 @@ impl Jungseong {
       };
     }
 
-    // 호환형 중성 범위 확인
     if Self::is_compatibility_jungseong(unicode) {
       if let Some(position) = COMPATIBILITY_JUNGSEONG_MAPPING
         .iter()
@@ -56,13 +51,11 @@ impl Jungseong {
     panic!("유효한 중성 유니코드가 아닙니다: {}", unicode)
   }
 
-  // 조합형 중성 확인
   #[inline]
   pub fn is_conjoining_jungseong(jungseong_code: u32) -> bool {
     (JUNGSEONG_BASE..=JUNGSEONG_LAST).contains(&jungseong_code)
   }
 
-  // 호환형 중성 확인
   #[inline]
   pub fn is_compatibility_jungseong(unicode: u32) -> bool {
     (COMPAT_JUNGSEONG_BASE..=COMPAT_JUNGSEONG_LAST).contains(&unicode)

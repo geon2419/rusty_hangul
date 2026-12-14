@@ -8,7 +8,6 @@ use crate::nfc::Nfc;
 
 const HANGUL_BASE: u32 = 0xAC00;
 
-// const CHOSEONG_COUNT: u32 = 0x13;
 const JUNGSEONG_COUNT: u32 = 0x15;
 const JONGSEONG_COUNT: u32 = 0x1C;
 

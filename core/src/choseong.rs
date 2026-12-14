@@ -1,12 +1,9 @@
-// 조합형 초성 범위
 const CHOSEONG_BASE: u32 = 0x1100;
 const CHOSEONG_LAST: u32 = 0x1112;
 
-// 호환형 초성 범위
 const COMPAT_CHOSEONG_BASE: u32 = 0x3131;
 const COMPAT_CHOSEONG_LAST: u32 = 0x314E;
 
-// 호환형 초성 매핑 테이블
 const COMPATIBILITY_CHOSEONG_MAPPING: [u32; 19] = [
   0x3131, 0x3132, 0x3134, 0x3137, 0x3138, 0x3139, 0x3141, 0x3142, 0x3143, 0x3145, 0x3146, 0x3147,
   0x3148, 0x3149, 0x314A, 0x314B, 0x314C, 0x314D, 0x314E,
@@ -53,12 +50,10 @@ impl Choseong {
     panic!("유효한 초성 유니코드가 아닙니다: {}", unicode);
   }
 
-  // 조합형 초성 확인(Conjoining Choseong)
   pub fn is_conjoining_choseong(choseong_code: u32) -> bool {
     (CHOSEONG_BASE..=CHOSEONG_LAST).contains(&choseong_code)
   }
 
-  // 호환형 초성 확인(Compatibility Choseong)
   pub fn is_compatibility_choseong(unicode: u32) -> bool {
     (COMPAT_CHOSEONG_BASE..=COMPAT_CHOSEONG_LAST).contains(&unicode)
   }

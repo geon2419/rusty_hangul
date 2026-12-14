@@ -1,12 +1,9 @@
-// 조합형 종성 범위
 const JONGSEONG_BASE: u32 = 0x11A8;
 const JONGSEONG_LAST: u32 = 0x11C2;
 
-// 호환형 종성 범위
 const COMPAT_JONGSEONG_BASE: u32 = 0x3131;
 const COMPAT_JONGSEONG_LAST: u32 = 0x314E;
 
-// 호환형 종성 매핑 테이블
 const COMPATIBILITY_JONGSEONG_MAPPING: [u32; 27] = [
   0x3131, 0x3132, 0x3133, 0x3134, 0x3135, 0x3136, 0x3137, 0x3139, 0x313A, 0x313B, 0x313C, 0x313D,
   0x313E, 0x313F, 0x3140, 0x3141, 0x3142, 0x3144, 0x3145, 0x3146, 0x3147, 0x3148, 0x314A, 0x314B,
@@ -24,7 +21,6 @@ pub struct Jongseong {
 impl Jongseong {
   #[inline]
   pub fn new(unicode: u32) -> Self {
-    // 조합형 종성 범위 확인
     if (JONGSEONG_BASE..=JONGSEONG_LAST).contains(&unicode) {
       let offset = unicode - JONGSEONG_BASE;
       let compatibility_jamo = COMPATIBILITY_JONGSEONG_MAPPING[offset as usize];
@@ -37,7 +33,6 @@ impl Jongseong {
       };
     }
 
-    // 호환형 종성 범위 확인
     if (COMPAT_JONGSEONG_BASE..=COMPAT_JONGSEONG_LAST).contains(&unicode) {
       if let Some(position) = COMPATIBILITY_JONGSEONG_MAPPING
         .iter()
