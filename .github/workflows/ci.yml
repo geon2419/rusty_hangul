@@ -50,6 +50,9 @@ jobs:
       - name: Run Rust tests
         run: cargo test --workspace --all-targets
 
+      - name: Run Rust doc tests
+        run: cargo test --workspace --doc
+
       - name: Build Node bindings
         run: bun run node:build
 
