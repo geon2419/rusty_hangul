@@ -1,4 +1,4 @@
-import { describe, bench as vitestBench } from "vitest";
+import { test } from "vitest";
 
 import { benchmarks, verifyLanes } from "./lanes";
 
@@ -10,9 +10,16 @@ const benchOption = {
 verifyLanes();
 
 for (const benchmark of benchmarks) {
-	describe(benchmark.label, () => {
-		for (const lane of benchmark.lanes) {
-			vitestBench(lane.name, () => lane.run(), benchOption);
+	test(benchmark.label, async ({ bench }) => {
+		if (benchmark.lanes.length === 1) {
+			const [lane] = benchmark.lanes;
+			await bench(lane.name, () => lane.run()).run(benchOption);
+			return;
 		}
+
+		await bench.compare(
+			...benchmark.lanes.map((lane) => bench(lane.name, () => lane.run())),
+			benchOption,
+		);
 	});
 }
