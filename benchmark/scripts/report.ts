@@ -134,7 +134,7 @@ interface VitestJsonReport {
 				name?: string;
 				tasks?: Array<{
 					name: string;
-					throughput?: { mean?: number };
+					latency?: { mean?: number };
 				}>;
 			}>;
 		}>;
@@ -157,9 +157,16 @@ function collectVitest(reportPath: string) {
 					const lane = task.name as (typeof JS_LANES)[number];
 					if (!JS_LANES.includes(lane)) continue;
 
-					const ops = task.throughput?.mean;
-					if (typeof ops === "number" && Number.isFinite(ops)) {
-						metrics[lane] = ops;
+					// throughput.mean is the mean of per-run rates, which inflates next to
+					// criterion's inverse of mean time; deriving ops from latency.mean keeps
+					// the lanes comparable. latency is reported in milliseconds.
+					const meanLatency = task.latency?.mean;
+					if (
+						typeof meanLatency === "number" &&
+						Number.isFinite(meanLatency) &&
+						meanLatency > 0
+					) {
+						metrics[lane] = 1000 / meanLatency;
 					}
 				}
 			}
