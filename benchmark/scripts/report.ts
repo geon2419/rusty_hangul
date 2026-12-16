@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -124,29 +125,52 @@ function collectCriterion() {
 	}
 }
 
-const groupHeader = /^\s*✓\s+\S+\s+>\s+(.+?)(?:\s+\d+(?:\.\d+)?(?:ms|s))?\s*$/;
-const laneRow = /^\s*·\s+(.+?)\s+([\d,]+\.\d+)\s+/;
+interface VitestJsonReport {
+	testResults?: Array<{
+		assertionResults?: Array<{
+			fullName?: string;
+			title?: string;
+			benchmarks?: Array<{
+				name?: string;
+				tasks?: Array<{
+					name: string;
+					latency?: { mean?: number };
+				}>;
+			}>;
+		}>;
+	}>;
+}
 
-function collectVitest(output: string) {
-	let currentLabel: string | undefined;
+function collectVitest(reportPath: string) {
+	const report = JSON.parse(readFileSync(reportPath, "utf8")) as VitestJsonReport;
 
-	for (const line of output.split("\n")) {
-		const header = groupHeader.exec(line);
-		if (header) {
-			currentLabel = header[1];
-			continue;
+	for (const testResult of report.testResults ?? []) {
+		for (const assertion of testResult.assertionResults ?? []) {
+			const label = assertion.title ?? assertion.fullName;
+			if (!label) continue;
+
+			const metrics = findRow(label);
+			if (!metrics) continue;
+
+			for (const benchmark of assertion.benchmarks ?? []) {
+				for (const task of benchmark.tasks ?? []) {
+					const lane = task.name as (typeof JS_LANES)[number];
+					if (!JS_LANES.includes(lane)) continue;
+
+					// throughput.mean is the mean of per-run rates, which inflates next to
+					// criterion's inverse of mean time; deriving ops from latency.mean keeps
+					// the lanes comparable. latency is reported in milliseconds.
+					const meanLatency = task.latency?.mean;
+					if (
+						typeof meanLatency === "number" &&
+						Number.isFinite(meanLatency) &&
+						meanLatency > 0
+					) {
+						metrics[lane] = 1000 / meanLatency;
+					}
+				}
+			}
 		}
-
-		const row = laneRow.exec(line);
-		if (!row || !currentLabel) continue;
-
-		const lane = row[1] as (typeof JS_LANES)[number];
-		if (!JS_LANES.includes(lane)) continue;
-
-		const metrics = findRow(currentLabel);
-		if (!metrics) continue;
-
-		metrics[lane] = Number(row[2].replaceAll(",", ""));
 	}
 }
 
@@ -204,7 +228,18 @@ function main() {
 	if (!rustOnly) {
 		ensureArtifacts();
 		console.error("report: running vitest bench");
-		collectVitest(run(process.execPath, ["x", "vitest", "bench"], benchmarkDir));
+		const tempDir = mkdtempSync(join(tmpdir(), "vitest-bench-"));
+		const vitestJsonPath = join(tempDir, "output.json");
+		try {
+			run(
+				process.execPath,
+				["x", "vitest", "bench", "--reporter=json", `--outputFile=${vitestJsonPath}`],
+				benchmarkDir,
+			);
+			collectVitest(vitestJsonPath);
+		} finally {
+			rmSync(tempDir, { recursive: true, force: true });
+		}
 	}
 
 	const measured = rows.filter((row) => Object.keys(row.opsPerSecond).length > 0);
