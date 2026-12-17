@@ -2,8 +2,9 @@
 name: verify-rusty-hangul
 description: >-
   Launch and drive rusty_hangul's browser WASM demo and published Node addon
-  to prove Hangul disassemble, choseong, josa, assemble, and choseong-search
-  behavior. Use when verifying rusty_hangul, rusty hangul, the hangul WASM
+  to prove Hangul disassemble, choseong, josa, assemble, choseong-search, and
+  unit-inspection behavior. Use when verifying rusty_hangul, rusty hangul, the
+  hangul WASM
   demo, examples/browser-basic, or when asked to prove a Hangul string-processing
   feature against the real app rather than unit tests.
 ---
@@ -80,11 +81,13 @@ Fill `#inputText` with Playwright fill/type so React `onChange` fires. Setting `
 .agents/skills/verify-rusty-hangul/bin/control-hangul node contains-choseong --text "한글" --query "ㅎㄱ"
 .agents/skills/verify-rusty-hangul/bin/control-hangul node find-choseong --text "한글" --query "한ㄱ"
 .agents/skills/verify-rusty-hangul/bin/control-hangul node has-batchim --text "한"
+.agents/skills/verify-rusty-hangul/bin/control-hangul node disassemble-groups --text "가A값!"
+.agents/skills/verify-rusty-hangul/bin/control-hangul node unit-at --text "가A값" --index 0
 ```
 
 Stdout is one JSON object: `{"ok":true,"op":"...","result":...}` or `{"ok":false,"error":"..."}`. Exit code is 0 only on success.
 
-Exact recipes live in `features/`. The demo does not expose josa, assemble, or choseong search — those features are Node-only in this map.
+Exact recipes live in `features/`. The demo does not expose josa, assemble, choseong search, grouped disassembly, or unit inspection — those features are Node-only in this map.
 
 ## Evidence
 

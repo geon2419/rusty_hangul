@@ -39,8 +39,9 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 ## Features
 
-- [Disassemble syllables](./disassemble.md) covers the demo `분해하기` button and the Node `disassemble` export.
+- [Disassemble syllables](./disassemble.md) covers the demo `분해하기` button and the Node `disassemble` / `disassembleToGroups` exports.
 - [Extract choseong](./choseong.md) covers the demo `초성 추출` button, mixed-script preservation, and Node `getChoseong`.
 - [Select josa](./josa.md) covers Node `josa` / `josaParticle` (not in the demo).
 - [Assemble jamo](./assemble.md) covers Node `assemble` and both policies (not in the demo).
 - [Search by choseong](./choseong-search.md) covers Node `containsChoseong` / `findChoseong` (not in the demo).
+- [Inspect Hangul units](./units.md) covers Node `length`, `get` / `HangulCharUnit`, and `hasBatchim` (not in the demo).
