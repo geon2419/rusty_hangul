@@ -6,8 +6,9 @@
  * Usage:
  *   bun .agents/skills/verify-rusty-hangul/bin/node-api.ts <op> --text <s> [--query q] [--pair pair] [--policy policy]
  *
- * Ops: disassemble | get-choseong | josa | josa-particle | assemble |
- *      contains-choseong | find-choseong | has-batchim | length
+ * Ops: disassemble | disassemble-groups | get-choseong | josa | josa-particle |
+ *      assemble | contains-choseong | find-choseong | has-batchim | length |
+ *      unit-at
  * Stdout is one JSON object. Diagnostics go to stderr.
  */
 
@@ -15,6 +16,7 @@ import { assemble, Hangul } from "../../../../node/index.js";
 
 type Op =
 	| "disassemble"
+	| "disassemble-groups"
 	| "get-choseong"
 	| "josa"
 	| "josa-particle"
@@ -22,10 +24,12 @@ type Op =
 	| "contains-choseong"
 	| "find-choseong"
 	| "has-batchim"
-	| "length";
+	| "length"
+	| "unit-at";
 
 const OPS: readonly Op[] = [
 	"disassemble",
+	"disassemble-groups",
 	"get-choseong",
 	"josa",
 	"josa-particle",
@@ -34,6 +38,7 @@ const OPS: readonly Op[] = [
 	"find-choseong",
 	"has-batchim",
 	"length",
+	"unit-at",
 ];
 
 function fail(message: string, extra: Record<string, unknown> = {}): never {
@@ -82,6 +87,10 @@ try {
 	switch (op) {
 		case "disassemble": {
 			printOk(op, new Hangul(requireArg("text")).disassemble());
+			break;
+		}
+		case "disassemble-groups": {
+			printOk(op, new Hangul(requireArg("text")).disassembleToGroups());
 			break;
 		}
 		case "get-choseong": {
@@ -134,6 +143,27 @@ try {
 		}
 		case "length": {
 			printOk(op, new Hangul(requireArg("text")).length);
+			break;
+		}
+		case "unit-at": {
+			const indexRaw = requireArg("index");
+			const index = Number(indexRaw);
+			if (!Number.isInteger(index) || index < 0) {
+				fail(`--index must be a non-negative integer, got "${indexRaw}"`);
+			}
+			const unit = new Hangul(requireArg("text")).get(index);
+			printOk(
+				op,
+				unit === null
+					? null
+					: {
+							original: unit.original,
+							isHangul: unit.isHangul,
+							choseong: unit.choseong,
+							jungseong: unit.jungseong,
+							jongseong: unit.jongseong,
+						},
+			);
 			break;
 		}
 	}
