@@ -10,6 +10,7 @@ Hangul string processing in Rust — syllable disassembly, choseong extraction, 
 - Iterate syllables and inspect choseong / jungseong / jongseong
 - Extract choseong (initial consonants), leaving non-Hangul characters as-is
 - Search text by choseong or progressive syllable prefixes
+- Inspect match and unit ranges as unit indexes, UTF-8 code unit offsets, and UTF-16 code unit offsets
 - Detect batchim (final consonants) and select a matching josa (or the particle alone)
 - Assemble jamo back into syllables
 
@@ -100,7 +101,7 @@ assert_eq!(
 );
 assert_eq!(text.get_choseong(), "ㅇㄴㅎㅅㅇ");
 assert!(text.contains_choseong("ㅇㄴㅎ"));
-assert_eq!(text.find_choseong("ㅎㅅ").unwrap().start, 2);
+assert_eq!(text.find_choseong("ㅎㅅ").unwrap().unit_start, 2);
 assert_eq!(text.len(), 5);
 assert!(text.get(0).unwrap().is_hangul());
 
@@ -135,9 +136,9 @@ console.log(text.disassembleToGroups());
 // [["ㅇ", "ㅏ", "ㄴ"], ["ㄴ", "ㅕ", "ㅇ"], ["ㅎ", "ㅏ"], ["ㅅ", "ㅔ"], ["ㅇ", "ㅛ"]]
 console.log(text.getChoseong()); // "ㅇㄴㅎㅅㅇ"
 console.log(text.containsChoseong("ㅇㄴㅎ")); // true
-console.log(text.findChoseong("ㅎㅅ")); // { start: 2, end: 4, byteStart, byteEnd }
+console.log(text.findChoseong("ㅎㅅ")); // { unitStart: 2, unitEnd: 4, utf8CodeUnitStart, utf8CodeUnitEnd, utf16CodeUnitStart, utf16CodeUnitEnd }
 console.log(text.length); // 5
-console.log(text.get(0)); // { original: "안", isHangul: true, choseong: "ㅇ", jungseong: "ㅏ", jongseong: "ㄴ" }
+console.log(text.get(0)); // { original: "안", isHangul: true, ..., utf8CodeUnitStart: 0, utf8CodeUnitEnd: 3, utf16CodeUnitStart: 0, utf16CodeUnitEnd: 1 }
 
 const mixed = new Hangul("Hello 안녕!");
 console.log(mixed.getChoseong()); // "Hello ㅇㄴ!"
@@ -150,6 +151,8 @@ console.log(new Hangul("사과").josaParticle("을/를")); // "를"
 console.log(assemble("ㄱㅏㅂㅅ")); // "값"
 console.log(assemble("ㄱㅏㄱㅅㅏ", "compound-final")); // "갃ㅏ"
 ```
+
+`unitStart`/`unitEnd` are parsed-unit indexes. `utf8CodeUnitStart`/`utf8CodeUnitEnd` are UTF-8 code unit offsets (equivalently byte offsets). `utf16CodeUnitStart`/`utf16CodeUnitEnd` are UTF-16 code unit offsets, so they can be passed directly to JavaScript `string.slice()` for highlighting.
 
 ## WebAssembly example
 
@@ -175,7 +178,7 @@ console.log(disassemble("안녕하세요")); // "ㅇㅏㄴㄴㅕㅇㅎㅏㅅㅔ�
 console.log(disassembleToGroups("값")); // [["ㄱ", "ㅏ", "ㅂ", "ㅅ"]]
 console.log(getChoseong("Hello 안녕!")); // "Hello ㅇㄴ!"
 console.log(containsChoseong("한글", "ㅎㄱ")); // true
-console.log(findChoseong("한글", "한ㄱ")); // { start: 0, end: 2, ... }
+console.log(findChoseong("한글", "한ㄱ")); // { unitStart: 0, unitEnd: 2, ... }
 console.log(hasBatchim("한")); // true
 console.log(josa("사과", "을/를")); // "사과를"
 console.log(josaParticle("사과", "을/를")); // "를"

@@ -4,14 +4,18 @@ use crate::hangul::{Hangul, HangulUnit};
 /// Range of a choseong / progressive search hit inside a [`Hangul`] value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChoseongMatch {
-  /// Inclusive start unit index.
-  pub start: usize,
-  /// Exclusive end unit index.
-  pub end: usize,
-  /// Inclusive start byte offset in the source string.
-  pub byte_start: usize,
-  /// Exclusive end byte offset in the source string.
-  pub byte_end: usize,
+  /// Inclusive start parsed-unit index.
+  pub unit_start: usize,
+  /// Exclusive end parsed-unit index.
+  pub unit_end: usize,
+  /// Inclusive start UTF-8 code unit offset in the source string.
+  pub utf8_code_unit_start: usize,
+  /// Exclusive end UTF-8 code unit offset in the source string.
+  pub utf8_code_unit_end: usize,
+  /// Inclusive start UTF-16 code unit offset in the source string's UTF-16 representation.
+  pub utf16_code_unit_start: usize,
+  /// Exclusive end UTF-16 code unit offset in the source string's UTF-16 representation.
+  pub utf16_code_unit_end: usize,
 }
 
 pub(crate) fn find_choseong(target: &Hangul, query: &str) -> Option<ChoseongMatch> {
@@ -37,10 +41,12 @@ pub(crate) fn find_choseong(target: &Hangul, query: &str) -> Option<ChoseongMatc
         .get(start + query_len - 1)
         .expect("match end in range");
       return Some(ChoseongMatch {
-        start,
-        end: start + query_len,
-        byte_start: first.byte_start(),
-        byte_end: last.byte_end(),
+        unit_start: start,
+        unit_end: start + query_len,
+        utf8_code_unit_start: first.utf8_code_unit_start(),
+        utf8_code_unit_end: last.utf8_code_unit_end(),
+        utf16_code_unit_start: first.utf16_code_unit_start(),
+        utf16_code_unit_end: last.utf16_code_unit_end(),
       });
     }
   }
