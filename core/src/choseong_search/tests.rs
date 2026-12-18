@@ -1,11 +1,20 @@
 use super::*;
 
-fn match_at(start: usize, end: usize, byte_start: usize, byte_end: usize) -> ChoseongMatch {
+fn match_at(
+  unit_start: usize,
+  unit_end: usize,
+  utf8_code_unit_start: usize,
+  utf8_code_unit_end: usize,
+  utf16_code_unit_start: usize,
+  utf16_code_unit_end: usize,
+) -> ChoseongMatch {
   ChoseongMatch {
-    start,
-    end,
-    byte_start,
-    byte_end,
+    unit_start,
+    unit_end,
+    utf8_code_unit_start,
+    utf8_code_unit_end,
+    utf16_code_unit_start,
+    utf16_code_unit_end,
   }
 }
 
@@ -14,11 +23,11 @@ fn test_choseong_query_finds_hangul() {
   let text = Hangul::new("한글날");
   assert_eq!(
     text.find_choseong("ㅎ"),
-    Some(match_at(0, 1, 0, "한".len()))
+    Some(match_at(0, 1, 0, "한".len(), 0, 1))
   );
   assert_eq!(
     text.find_choseong("ㅎㄱ"),
-    Some(match_at(0, 2, 0, "한글".len()))
+    Some(match_at(0, 2, 0, "한글".len(), 0, 2))
   );
   assert_eq!(text.find_choseong("ㅎㄴ"), None);
   assert!(text.contains_choseong("ㅎㄱ"));
@@ -30,15 +39,15 @@ fn test_progressive_syllable_query() {
   let text = Hangul::new("한글");
   assert_eq!(
     text.find_choseong("한ㄱ"),
-    Some(match_at(0, 2, 0, "한글".len()))
+    Some(match_at(0, 2, 0, "한글".len(), 0, 2))
   );
   assert_eq!(
     text.find_choseong("한글"),
-    Some(match_at(0, 2, 0, "한글".len()))
+    Some(match_at(0, 2, 0, "한글".len(), 0, 2))
   );
   assert_eq!(
     text.find_choseong("하ㄱ"),
-    Some(match_at(0, 2, 0, "한글".len()))
+    Some(match_at(0, 2, 0, "한글".len(), 0, 2))
   );
   assert_eq!(text.find_choseong("한ㄴ"), None);
 }
@@ -48,11 +57,11 @@ fn test_first_match_and_overlap() {
   let text = Hangul::new("가가");
   assert_eq!(
     text.find_choseong("ㄱ"),
-    Some(match_at(0, 1, 0, "가".len()))
+    Some(match_at(0, 1, 0, "가".len(), 0, 1))
   );
   assert_eq!(
     text.find_choseong("ㄱㄱ"),
-    Some(match_at(0, 2, 0, "가가".len()))
+    Some(match_at(0, 2, 0, "가가".len(), 0, 2))
   );
 }
 
@@ -61,11 +70,11 @@ fn test_mixed_text_and_whitespace() {
   let text = Hangul::new("A한글");
   assert_eq!(
     text.find_choseong("Aㅎㄱ"),
-    Some(match_at(0, 3, 0, "A한글".len()))
+    Some(match_at(0, 3, 0, "A한글".len(), 0, 3))
   );
   assert_eq!(
     text.find_choseong("ㅎㄱ"),
-    Some(match_at(1, 3, "A".len(), "A한글".len()))
+    Some(match_at(1, 3, "A".len(), "A한글".len(), 1, 3))
   );
   assert_eq!(Hangul::new("한 글").find_choseong("ㅎㄱ"), None);
   assert!(Hangul::new("한 글").contains_choseong("ㅎ ㄱ"));
@@ -76,11 +85,11 @@ fn test_nfd_and_empty() {
   let nfd = Hangul::new("\u{1100}\u{1161}\u{11AB}");
   assert_eq!(
     nfd.find_choseong("ㄱ"),
-    Some(match_at(0, 1, 0, nfd.original().len()))
+    Some(match_at(0, 1, 0, nfd.original().len(), 0, 3))
   );
   assert_eq!(
     nfd.find_choseong("간"),
-    Some(match_at(0, 1, 0, nfd.original().len()))
+    Some(match_at(0, 1, 0, nfd.original().len(), 0, 3))
   );
   assert_eq!(Hangul::new("한글").find_choseong(""), None);
   assert_eq!(Hangul::new("").find_choseong("ㄱ"), None);
@@ -101,18 +110,50 @@ fn assert_slice(text: &str, query: &str, expected: &str) {
   let hangul = Hangul::new(text);
   let found = hangul.find_choseong(query).expect(query);
   assert_eq!(
-    &hangul.original()[found.byte_start..found.byte_end],
+    &hangul.original()[found.utf8_code_unit_start..found.utf8_code_unit_end],
     expected,
-    "slice mismatch for {text:?} / {query:?}"
+    "UTF-8 code unit slice mismatch for {text:?} / {query:?}"
+  );
+  let utf16: Vec<u16> = hangul
+    .original()
+    .encode_utf16()
+    .skip(found.utf16_code_unit_start)
+    .take(found.utf16_code_unit_end - found.utf16_code_unit_start)
+    .collect();
+  assert_eq!(
+    String::from_utf16(&utf16).expect("match range must not split a surrogate pair"),
+    expected,
+    "UTF-16 code unit slice mismatch for {text:?} / {query:?}"
   );
   assert!(hangul.contains_choseong(query));
 }
 
 #[test]
-fn test_match_byte_range_slices_original() {
+fn test_match_utf8_code_unit_range_slices_original() {
   assert_slice("한글날", "ㅎㄱ", "한글");
   assert_slice("A한글", "ㅎㄱ", "한글");
   assert_slice("한글날", "날", "날");
+}
+
+#[test]
+fn test_match_utf16_code_unit_range_with_non_bmp_prefix() {
+  let text = "🙂 한글";
+  let found = Hangul::new(text).find_choseong("ㅎㄱ").unwrap();
+  assert_eq!((found.unit_start, found.unit_end), (2, 4));
+  assert_eq!(
+    (found.utf8_code_unit_start, found.utf8_code_unit_end),
+    (5, 11)
+  );
+  assert_eq!(
+    (found.utf16_code_unit_start, found.utf16_code_unit_end),
+    (3, 5)
+  );
+
+  let utf16: Vec<u16> = text.encode_utf16().collect();
+  assert_eq!(
+    String::from_utf16(&utf16[found.utf16_code_unit_start..found.utf16_code_unit_end]).unwrap(),
+    "한글"
+  );
 }
 
 #[test]
@@ -143,7 +184,7 @@ fn test_nfd_query_and_conjoining_choseong() {
   assert!(Hangul::new("가").contains_choseong("\u{1100}"));
   assert_eq!(
     Hangul::new("가").find_choseong("\u{1100}"),
-    Some(match_at(0, 1, 0, "가".len()))
+    Some(match_at(0, 1, 0, "가".len(), 0, 1))
   );
 }
 

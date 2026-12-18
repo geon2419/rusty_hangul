@@ -24,8 +24,8 @@
     ]
   },
   "policies": ["next-syllable", "compound-final"],
-  "unitFields": ["original", "isHangul", "choseong", "jungseong", "jongseong"],
-  "matchFields": ["start", "end", "byteStart", "byteEnd"],
+  "unitFields": ["original", "isHangul", "choseong", "jungseong", "jongseong", "utf8CodeUnitStart", "utf8CodeUnitEnd", "utf16CodeUnitStart", "utf16CodeUnitEnd"],
+  "matchFields": ["unitStart", "unitEnd", "utf8CodeUnitStart", "utf8CodeUnitEnd", "utf16CodeUnitStart", "utf16CodeUnitEnd"],
   "cases": [
     {
       "id": "disassemble-hangul",
@@ -81,7 +81,11 @@
         "isHangul": true,
         "choseong": "ㄱ",
         "jungseong": "ㅏ",
-        "jongseong": null
+        "jongseong": null,
+        "utf8CodeUnitStart": 0,
+        "utf8CodeUnitEnd": 3,
+        "utf16CodeUnitStart": 0,
+        "utf16CodeUnitEnd": 1
       }
     },
     {
@@ -95,7 +99,11 @@
         "isHangul": false,
         "choseong": null,
         "jungseong": null,
-        "jongseong": null
+        "jongseong": null,
+        "utf8CodeUnitStart": 3,
+        "utf8CodeUnitEnd": 4,
+        "utf16CodeUnitStart": 1,
+        "utf16CodeUnitEnd": 2
       }
     },
     {
@@ -117,7 +125,29 @@
         "isHangul": true,
         "choseong": "ㄱ",
         "jungseong": "ㅏ",
-        "jongseong": "ㄴ"
+        "jongseong": "ㄴ",
+        "utf8CodeUnitStart": 0,
+        "utf8CodeUnitEnd": 9,
+        "utf16CodeUnitStart": 0,
+        "utf16CodeUnitEnd": 3
+      }
+    },
+    {
+      "id": "unit-non-bmp",
+      "op": "unitAt",
+      "text": "🙂가",
+      "args": [0],
+      "shape": "unit",
+      "expect": {
+        "original": "🙂",
+        "isHangul": false,
+        "choseong": null,
+        "jungseong": null,
+        "jongseong": null,
+        "utf8CodeUnitStart": 0,
+        "utf8CodeUnitEnd": 4,
+        "utf16CodeUnitStart": 0,
+        "utf16CodeUnitEnd": 2
       }
     },
     {
@@ -154,7 +184,15 @@
       "text": "한글",
       "args": ["한ㄱ"],
       "shape": "match",
-      "expect": { "start": 0, "end": 2, "byteStart": 0, "byteEnd": 6 }
+      "expect": { "unitStart": 0, "unitEnd": 2, "utf8CodeUnitStart": 0, "utf8CodeUnitEnd": 6, "utf16CodeUnitStart": 0, "utf16CodeUnitEnd": 2 }
+    },
+    {
+      "id": "find-choseong-non-bmp-prefix",
+      "op": "findChoseong",
+      "text": "🙂 한글",
+      "args": ["ㅎㄱ"],
+      "shape": "match",
+      "expect": { "unitStart": 2, "unitEnd": 4, "utf8CodeUnitStart": 5, "utf8CodeUnitEnd": 11, "utf16CodeUnitStart": 3, "utf16CodeUnitEnd": 5 }
     },
     {
       "id": "assemble-basic",

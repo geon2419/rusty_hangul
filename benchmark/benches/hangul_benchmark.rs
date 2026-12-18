@@ -70,7 +70,7 @@ fn run_workload(workload: &Workload, text: &str) {
       black_box(
         hangul
           .find_choseong(arg)
-          .map(|matched| (matched.start, matched.end)),
+          .map(|matched| (matched.unit_start, matched.unit_end)),
       );
     }
     other => panic!("fixtures/workloads.json contains an unknown workload id: {other}"),

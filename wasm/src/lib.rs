@@ -71,20 +71,28 @@ pub fn find_choseong(text: &str, query: &str) -> Option<JsChoseongMatch> {
 
 #[wasm_bindgen(js_name = ChoseongMatch)]
 pub struct JsChoseongMatch {
-  pub start: usize,
-  pub end: usize,
-  #[wasm_bindgen(js_name = byteStart)]
-  pub byte_start: usize,
-  #[wasm_bindgen(js_name = byteEnd)]
-  pub byte_end: usize,
+  #[wasm_bindgen(js_name = unitStart)]
+  pub unit_start: usize,
+  #[wasm_bindgen(js_name = unitEnd)]
+  pub unit_end: usize,
+  #[wasm_bindgen(js_name = utf8CodeUnitStart)]
+  pub utf8_code_unit_start: usize,
+  #[wasm_bindgen(js_name = utf8CodeUnitEnd)]
+  pub utf8_code_unit_end: usize,
+  #[wasm_bindgen(js_name = utf16CodeUnitStart)]
+  pub utf16_code_unit_start: usize,
+  #[wasm_bindgen(js_name = utf16CodeUnitEnd)]
+  pub utf16_code_unit_end: usize,
 }
 
 fn match_to_js(found: hangul::ChoseongMatch) -> JsChoseongMatch {
   JsChoseongMatch {
-    start: found.start,
-    end: found.end,
-    byte_start: found.byte_start,
-    byte_end: found.byte_end,
+    unit_start: found.unit_start,
+    unit_end: found.unit_end,
+    utf8_code_unit_start: found.utf8_code_unit_start,
+    utf8_code_unit_end: found.utf8_code_unit_end,
+    utf16_code_unit_start: found.utf16_code_unit_start,
+    utf16_code_unit_end: found.utf16_code_unit_end,
   }
 }
 
@@ -96,9 +104,22 @@ pub struct HangulCharUnit {
   pub choseong: Option<String>,
   pub jungseong: Option<String>,
   pub jongseong: Option<String>,
+  #[wasm_bindgen(js_name = utf8CodeUnitStart)]
+  pub utf8_code_unit_start: usize,
+  #[wasm_bindgen(js_name = utf8CodeUnitEnd)]
+  pub utf8_code_unit_end: usize,
+  #[wasm_bindgen(js_name = utf16CodeUnitStart)]
+  pub utf16_code_unit_start: usize,
+  #[wasm_bindgen(js_name = utf16CodeUnitEnd)]
+  pub utf16_code_unit_end: usize,
 }
 
 fn unit_to_js(unit: hangul::HangulUnit<'_>) -> HangulCharUnit {
+  let utf8_code_unit_start = unit.utf8_code_unit_start();
+  let utf8_code_unit_end = unit.utf8_code_unit_end();
+  let utf16_code_unit_start = unit.utf16_code_unit_start();
+  let utf16_code_unit_end = unit.utf16_code_unit_end();
+
   match unit.letter() {
     Some(letter) => HangulCharUnit {
       original: unit.original().to_string(),
@@ -109,6 +130,10 @@ fn unit_to_js(unit: hangul::HangulUnit<'_>) -> HangulCharUnit {
         .jongseong
         .as_ref()
         .map(|jongseong| jongseong.compatibility_value.to_string()),
+      utf8_code_unit_start,
+      utf8_code_unit_end,
+      utf16_code_unit_start,
+      utf16_code_unit_end,
     },
     None => HangulCharUnit {
       original: unit.original().to_string(),
@@ -116,6 +141,10 @@ fn unit_to_js(unit: hangul::HangulUnit<'_>) -> HangulCharUnit {
       choseong: None,
       jungseong: None,
       jongseong: None,
+      utf8_code_unit_start,
+      utf8_code_unit_end,
+      utf16_code_unit_start,
+      utf16_code_unit_end,
     },
   }
 }
@@ -146,8 +175,17 @@ mod tests {
     assert_eq!(josa("값!", "을/를").unwrap(), "값을!");
     assert_eq!(josa_particle("사과", "을/를").unwrap(), "를");
     assert_eq!(hangul_len("가A값"), 3);
-    assert!(unit_at("가A값", 0).unwrap().is_hangul);
-    assert_eq!(unit_at("가A값", 0).unwrap().original, "가");
+    let first = unit_at("가A값", 0).unwrap();
+    assert!(first.is_hangul);
+    assert_eq!(first.original, "가");
+    assert_eq!(
+      (first.utf8_code_unit_start, first.utf8_code_unit_end),
+      (0, 3)
+    );
+    assert_eq!(
+      (first.utf16_code_unit_start, first.utf16_code_unit_end),
+      (0, 1)
+    );
     assert_eq!(
       unit_at("\u{1100}\u{1161}\u{11AB}", 0).unwrap().original,
       "\u{1100}\u{1161}\u{11AB}"
@@ -156,7 +194,16 @@ mod tests {
     assert!(unit_at("가A값", 3).is_none());
     assert_eq!(assemble("ㄱㅏㄱㅅㅏ", None).unwrap(), "각사");
     assert!(contains_choseong("한글", "ㅎㄱ"));
-    assert_eq!(find_choseong("한글", "한ㄱ").unwrap().end, 2);
+    let found = find_choseong("한글", "한ㄱ").unwrap();
+    assert_eq!((found.unit_start, found.unit_end), (0, 2));
+    assert_eq!(
+      (found.utf8_code_unit_start, found.utf8_code_unit_end),
+      (0, 6)
+    );
+    assert_eq!(
+      (found.utf16_code_unit_start, found.utf16_code_unit_end),
+      (0, 2)
+    );
   }
 
   #[cfg(target_arch = "wasm32")]
@@ -187,5 +234,17 @@ mod tests {
     let snake = js_sys::Reflect::get(&unit, &JsValue::from_str("is_hangul")).unwrap();
     assert_eq!(camel.as_bool(), Some(true));
     assert!(snake.is_undefined());
+    assert_eq!(
+      js_sys::Reflect::get(&unit, &JsValue::from_str("utf16CodeUnitStart"))
+        .unwrap()
+        .as_f64(),
+      Some(0.0)
+    );
+    assert_eq!(
+      js_sys::Reflect::get(&unit, &JsValue::from_str("utf16CodeUnitEnd"))
+        .unwrap()
+        .as_f64(),
+      Some(1.0)
+    );
   }
 }

@@ -129,10 +129,12 @@ try {
 				found === null
 					? null
 					: {
-							start: found.start,
-							end: found.end,
-							byteStart: found.byteStart,
-							byteEnd: found.byteEnd,
+							unitStart: found.unitStart,
+							unitEnd: found.unitEnd,
+							utf8CodeUnitStart: found.utf8CodeUnitStart,
+							utf8CodeUnitEnd: found.utf8CodeUnitEnd,
+							utf16CodeUnitStart: found.utf16CodeUnitStart,
+							utf16CodeUnitEnd: found.utf16CodeUnitEnd,
 						},
 			);
 			break;
@@ -162,6 +164,10 @@ try {
 							choseong: unit.choseong,
 							jungseong: unit.jungseong,
 							jongseong: unit.jongseong,
+							utf8CodeUnitStart: unit.utf8CodeUnitStart,
+							utf8CodeUnitEnd: unit.utf8CodeUnitEnd,
+							utf16CodeUnitStart: unit.utf16CodeUnitStart,
+							utf16CodeUnitEnd: unit.utf16CodeUnitEnd,
 						},
 			);
 			break;
