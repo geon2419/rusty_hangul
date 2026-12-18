@@ -12,10 +12,10 @@ export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-was
 export declare class ChoseongMatch {
   get unitStart(): number
   get unitEnd(): number
-  get byteStart(): number
-  get byteEnd(): number
-  get utf16Start(): number
-  get utf16End(): number
+  get utf8CodeUnitStart(): number
+  get utf8CodeUnitEnd(): number
+  get utf16CodeUnitStart(): number
+  get utf16CodeUnitEnd(): number
 }
 export type ChoseongMatchJs = ChoseongMatch
 
@@ -39,10 +39,10 @@ export declare class HangulCharUnit {
   get choseong(): string | null
   get jungseong(): string | null
   get jongseong(): string | null
-  get byteStart(): number
-  get byteEnd(): number
-  get utf16Start(): number
-  get utf16End(): number
+  get utf8CodeUnitStart(): number
+  get utf8CodeUnitEnd(): number
+  get utf16CodeUnitStart(): number
+  get utf16CodeUnitEnd(): number
 }
 
 export declare function assemble(text: string, policy?: AssemblePolicy | undefined | null): string

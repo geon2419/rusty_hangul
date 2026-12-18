@@ -10,7 +10,7 @@ Rust로 만든 한글 문자열 처리 라이브러리입니다. 음절 분해, 
 - 음절 단위 순회 및 초·중·종성 확인
 - 초성 추출 (한글이 아닌 문자는 그대로 유지)
 - 초성·음절 접두로 검색
-- 매치·유닛 범위를 unit index, UTF-8 byte offset, UTF-16 code unit offset으로 확인
+- 매치·유닛 범위를 unit index, UTF-8 code unit offset, UTF-16 code unit offset으로 확인
 - 받침 확인 및 조사 선택 (조사만 반환하는 API 포함)
 - 자모를 음절로 조립
 
@@ -136,9 +136,9 @@ console.log(text.disassembleToGroups());
 // [["ㅇ", "ㅏ", "ㄴ"], ["ㄴ", "ㅕ", "ㅇ"], ["ㅎ", "ㅏ"], ["ㅅ", "ㅔ"], ["ㅇ", "ㅛ"]]
 console.log(text.getChoseong()); // "ㅇㄴㅎㅅㅇ"
 console.log(text.containsChoseong("ㅇㄴㅎ")); // true
-console.log(text.findChoseong("ㅎㅅ")); // { unitStart: 2, unitEnd: 4, byteStart, byteEnd, utf16Start, utf16End }
+console.log(text.findChoseong("ㅎㅅ")); // { unitStart: 2, unitEnd: 4, utf8CodeUnitStart, utf8CodeUnitEnd, utf16CodeUnitStart, utf16CodeUnitEnd }
 console.log(text.length); // 5
-console.log(text.get(0)); // { original: "안", isHangul: true, ..., byteStart: 0, byteEnd: 3, utf16Start: 0, utf16End: 1 }
+console.log(text.get(0)); // { original: "안", isHangul: true, ..., utf8CodeUnitStart: 0, utf8CodeUnitEnd: 3, utf16CodeUnitStart: 0, utf16CodeUnitEnd: 1 }
 
 const mixed = new Hangul("Hello 안녕!");
 console.log(mixed.getChoseong()); // "Hello ㅇㄴ!"
@@ -152,7 +152,7 @@ console.log(assemble("ㄱㅏㅂㅅ")); // "값"
 console.log(assemble("ㄱㅏㄱㅅㅏ", "compound-final")); // "갃ㅏ"
 ```
 
-`unitStart`/`unitEnd`는 파싱된 unit index입니다. `byteStart`/`byteEnd`는 UTF-8 byte offset이고, `utf16Start`/`utf16End`는 UTF-16 code unit offset이라서 하이라이팅할 때 JavaScript `string.slice()`에 바로 넣을 수 있습니다.
+`unitStart`/`unitEnd`는 파싱된 unit index입니다. `utf8CodeUnitStart`/`utf8CodeUnitEnd`는 UTF-8 code unit offset(사실상 byte offset)이고, `utf16CodeUnitStart`/`utf16CodeUnitEnd`는 UTF-16 code unit offset이라서 하이라이팅할 때 JavaScript `string.slice()`에 바로 넣을 수 있습니다.
 
 ## WebAssembly 예시
 

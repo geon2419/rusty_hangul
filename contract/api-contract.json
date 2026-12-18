@@ -24,8 +24,8 @@
     ]
   },
   "policies": ["next-syllable", "compound-final"],
-  "unitFields": ["original", "isHangul", "choseong", "jungseong", "jongseong", "byteStart", "byteEnd", "utf16Start", "utf16End"],
-  "matchFields": ["unitStart", "unitEnd", "byteStart", "byteEnd", "utf16Start", "utf16End"],
+  "unitFields": ["original", "isHangul", "choseong", "jungseong", "jongseong", "utf8CodeUnitStart", "utf8CodeUnitEnd", "utf16CodeUnitStart", "utf16CodeUnitEnd"],
+  "matchFields": ["unitStart", "unitEnd", "utf8CodeUnitStart", "utf8CodeUnitEnd", "utf16CodeUnitStart", "utf16CodeUnitEnd"],
   "cases": [
     {
       "id": "disassemble-hangul",
@@ -82,10 +82,10 @@
         "choseong": "ㄱ",
         "jungseong": "ㅏ",
         "jongseong": null,
-        "byteStart": 0,
-        "byteEnd": 3,
-        "utf16Start": 0,
-        "utf16End": 1
+        "utf8CodeUnitStart": 0,
+        "utf8CodeUnitEnd": 3,
+        "utf16CodeUnitStart": 0,
+        "utf16CodeUnitEnd": 1
       }
     },
     {
@@ -100,10 +100,10 @@
         "choseong": null,
         "jungseong": null,
         "jongseong": null,
-        "byteStart": 3,
-        "byteEnd": 4,
-        "utf16Start": 1,
-        "utf16End": 2
+        "utf8CodeUnitStart": 3,
+        "utf8CodeUnitEnd": 4,
+        "utf16CodeUnitStart": 1,
+        "utf16CodeUnitEnd": 2
       }
     },
     {
@@ -126,10 +126,10 @@
         "choseong": "ㄱ",
         "jungseong": "ㅏ",
         "jongseong": "ㄴ",
-        "byteStart": 0,
-        "byteEnd": 9,
-        "utf16Start": 0,
-        "utf16End": 3
+        "utf8CodeUnitStart": 0,
+        "utf8CodeUnitEnd": 9,
+        "utf16CodeUnitStart": 0,
+        "utf16CodeUnitEnd": 3
       }
     },
     {
@@ -144,10 +144,10 @@
         "choseong": null,
         "jungseong": null,
         "jongseong": null,
-        "byteStart": 0,
-        "byteEnd": 4,
-        "utf16Start": 0,
-        "utf16End": 2
+        "utf8CodeUnitStart": 0,
+        "utf8CodeUnitEnd": 4,
+        "utf16CodeUnitStart": 0,
+        "utf16CodeUnitEnd": 2
       }
     },
     {
@@ -184,7 +184,7 @@
       "text": "한글",
       "args": ["한ㄱ"],
       "shape": "match",
-      "expect": { "unitStart": 0, "unitEnd": 2, "byteStart": 0, "byteEnd": 6, "utf16Start": 0, "utf16End": 2 }
+      "expect": { "unitStart": 0, "unitEnd": 2, "utf8CodeUnitStart": 0, "utf8CodeUnitEnd": 6, "utf16CodeUnitStart": 0, "utf16CodeUnitEnd": 2 }
     },
     {
       "id": "find-choseong-non-bmp-prefix",
@@ -192,7 +192,7 @@
       "text": "🙂 한글",
       "args": ["ㅎㄱ"],
       "shape": "match",
-      "expect": { "unitStart": 2, "unitEnd": 4, "byteStart": 5, "byteEnd": 11, "utf16Start": 3, "utf16End": 5 }
+      "expect": { "unitStart": 2, "unitEnd": 4, "utf8CodeUnitStart": 5, "utf8CodeUnitEnd": 11, "utf16CodeUnitStart": 3, "utf16CodeUnitEnd": 5 }
     },
     {
       "id": "assemble-basic",

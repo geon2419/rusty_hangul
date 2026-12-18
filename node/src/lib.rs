@@ -10,10 +10,10 @@ pub struct HangulCharUnit {
   choseong: Option<String>,
   jungseong: Option<String>,
   jongseong: Option<String>,
-  byte_start: u32,
-  byte_end: u32,
-  utf16_start: u32,
-  utf16_end: u32,
+  utf8_code_unit_start: u32,
+  utf8_code_unit_end: u32,
+  utf16_code_unit_start: u32,
+  utf16_code_unit_end: u32,
 }
 
 #[napi]
@@ -44,23 +44,23 @@ impl HangulCharUnit {
   }
 
   #[napi(getter)]
-  pub fn byte_start(&self) -> u32 {
-    self.byte_start
+  pub fn utf8_code_unit_start(&self) -> u32 {
+    self.utf8_code_unit_start
   }
 
   #[napi(getter)]
-  pub fn byte_end(&self) -> u32 {
-    self.byte_end
+  pub fn utf8_code_unit_end(&self) -> u32 {
+    self.utf8_code_unit_end
   }
 
   #[napi(getter)]
-  pub fn utf16_start(&self) -> u32 {
-    self.utf16_start
+  pub fn utf16_code_unit_start(&self) -> u32 {
+    self.utf16_code_unit_start
   }
 
   #[napi(getter)]
-  pub fn utf16_end(&self) -> u32 {
-    self.utf16_end
+  pub fn utf16_code_unit_end(&self) -> u32 {
+    self.utf16_code_unit_end
   }
 }
 
@@ -68,10 +68,10 @@ impl HangulCharUnit {
 pub struct ChoseongMatchJs {
   unit_start: u32,
   unit_end: u32,
-  byte_start: u32,
-  byte_end: u32,
-  utf16_start: u32,
-  utf16_end: u32,
+  utf8_code_unit_start: u32,
+  utf8_code_unit_end: u32,
+  utf16_code_unit_start: u32,
+  utf16_code_unit_end: u32,
 }
 
 #[napi]
@@ -87,23 +87,23 @@ impl ChoseongMatchJs {
   }
 
   #[napi(getter)]
-  pub fn byte_start(&self) -> u32 {
-    self.byte_start
+  pub fn utf8_code_unit_start(&self) -> u32 {
+    self.utf8_code_unit_start
   }
 
   #[napi(getter)]
-  pub fn byte_end(&self) -> u32 {
-    self.byte_end
+  pub fn utf8_code_unit_end(&self) -> u32 {
+    self.utf8_code_unit_end
   }
 
   #[napi(getter)]
-  pub fn utf16_start(&self) -> u32 {
-    self.utf16_start
+  pub fn utf16_code_unit_start(&self) -> u32 {
+    self.utf16_code_unit_start
   }
 
   #[napi(getter)]
-  pub fn utf16_end(&self) -> u32 {
-    self.utf16_end
+  pub fn utf16_code_unit_end(&self) -> u32 {
+    self.utf16_code_unit_end
   }
 }
 
@@ -198,10 +198,10 @@ pub fn assemble(text: String, policy: Option<AssemblePolicy>) -> napi::Result<St
 }
 
 fn unit_to_js(unit: hangul::HangulUnit<'_>) -> HangulCharUnit {
-  let byte_start = unit.byte_start() as u32;
-  let byte_end = unit.byte_end() as u32;
-  let utf16_start = unit.utf16_start() as u32;
-  let utf16_end = unit.utf16_end() as u32;
+  let utf8_code_unit_start = unit.utf8_code_unit_start() as u32;
+  let utf8_code_unit_end = unit.utf8_code_unit_end() as u32;
+  let utf16_code_unit_start = unit.utf16_code_unit_start() as u32;
+  let utf16_code_unit_end = unit.utf16_code_unit_end() as u32;
 
   match unit.letter() {
     Some(letter) => HangulCharUnit {
@@ -213,10 +213,10 @@ fn unit_to_js(unit: hangul::HangulUnit<'_>) -> HangulCharUnit {
         .jongseong
         .as_ref()
         .map(|jongseong| jongseong.compatibility_value.to_string()),
-      byte_start,
-      byte_end,
-      utf16_start,
-      utf16_end,
+      utf8_code_unit_start,
+      utf8_code_unit_end,
+      utf16_code_unit_start,
+      utf16_code_unit_end,
     },
     None => HangulCharUnit {
       original: unit.original().to_string(),
@@ -224,10 +224,10 @@ fn unit_to_js(unit: hangul::HangulUnit<'_>) -> HangulCharUnit {
       choseong: None,
       jungseong: None,
       jongseong: None,
-      byte_start,
-      byte_end,
-      utf16_start,
-      utf16_end,
+      utf8_code_unit_start,
+      utf8_code_unit_end,
+      utf16_code_unit_start,
+      utf16_code_unit_end,
     },
   }
 }
@@ -243,10 +243,10 @@ fn match_to_js(found: hangul::ChoseongMatch) -> ChoseongMatchJs {
   ChoseongMatchJs {
     unit_start: found.unit_start as u32,
     unit_end: found.unit_end as u32,
-    byte_start: found.byte_start as u32,
-    byte_end: found.byte_end as u32,
-    utf16_start: found.utf16_start as u32,
-    utf16_end: found.utf16_end as u32,
+    utf8_code_unit_start: found.utf8_code_unit_start as u32,
+    utf8_code_unit_end: found.utf8_code_unit_end as u32,
+    utf16_code_unit_start: found.utf16_code_unit_start as u32,
+    utf16_code_unit_end: found.utf16_code_unit_end as u32,
   }
 }
 
@@ -266,21 +266,45 @@ mod tests {
     assert!(hangul.contains_choseong("ㄱ".to_string()));
     let found = hangul.find_choseong("ㄱA".to_string()).unwrap();
     assert_eq!((found.unit_start(), found.unit_end()), (0, 2));
-    assert_eq!((found.byte_start(), found.byte_end()), (0, 4));
-    assert_eq!((found.utf16_start(), found.utf16_end()), (0, 2));
+    assert_eq!(
+      (found.utf8_code_unit_start(), found.utf8_code_unit_end()),
+      (0, 4)
+    );
+    assert_eq!(
+      (found.utf16_code_unit_start(), found.utf16_code_unit_end()),
+      (0, 2)
+    );
 
     let first = hangul.get(0).unwrap();
     assert!(first.is_hangul());
     assert_eq!(first.original(), "가");
     assert_eq!(first.choseong().as_deref(), Some("ㄱ"));
-    assert_eq!((first.byte_start(), first.byte_end()), (0, 3));
-    assert_eq!((first.utf16_start(), first.utf16_end()), (0, 1));
+    assert_eq!(
+      (first.utf8_code_unit_start(), first.utf8_code_unit_end()),
+      (0, 3)
+    );
+    assert_eq!(
+      (first.utf16_code_unit_start(), first.utf16_code_unit_end()),
+      (0, 1)
+    );
     let nfd = Hangul::new("\u{1100}\u{1161}\u{11AB}".to_string());
     assert_eq!(nfd.length(), 1);
     let nfd_unit = nfd.get(0).unwrap();
     assert_eq!(nfd_unit.original(), "\u{1100}\u{1161}\u{11AB}");
-    assert_eq!((nfd_unit.byte_start(), nfd_unit.byte_end()), (0, 9));
-    assert_eq!((nfd_unit.utf16_start(), nfd_unit.utf16_end()), (0, 3));
+    assert_eq!(
+      (
+        nfd_unit.utf8_code_unit_start(),
+        nfd_unit.utf8_code_unit_end()
+      ),
+      (0, 9)
+    );
+    assert_eq!(
+      (
+        nfd_unit.utf16_code_unit_start(),
+        nfd_unit.utf16_code_unit_end()
+      ),
+      (0, 3)
+    );
     assert!(hangul.get(4).is_none());
     assert_eq!(
       hangul.disassemble_to_groups(),

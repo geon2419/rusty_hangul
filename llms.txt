@@ -47,9 +47,9 @@ bun run wasm:build
 | Unit at index | `.get(i)` | `.get(i)` | `unitAt(s, i)` |
 | Assemble jamo | `assemble(s)` / `assemble_with_policy(s, policy)` | `assemble(s, policy?)` | `assemble(s, policy?)` |
 
-`len()` / `.length` / `hangulLen` count parsed units (NFC syllable or one NFD jamo cluster), not UTF-8 bytes.
+`len()` / `.length` / `hangulLen` count parsed units (NFC syllable or one NFD jamo cluster), not UTF-8 code units.
 
-Rust also exports `HangulUnit`, `HangulLetter`, `ChoseongMatch`, `JosaError`, `AssemblePolicy`. Node/WASM units expose `original`, `isHangul`, `choseong`, `jungseong`, `jongseong`, `byteStart`, `byteEnd`, `utf16Start`, `utf16End`; choseong matches expose `unitStart`, `unitEnd`, `byteStart`, `byteEnd`, `utf16Start`, `utf16End`.
+Rust also exports `HangulUnit`, `HangulLetter`, `ChoseongMatch`, `JosaError`, `AssemblePolicy`. Node/WASM units expose `original`, `isHangul`, `choseong`, `jungseong`, `jongseong`, `utf8CodeUnitStart`, `utf8CodeUnitEnd`, `utf16CodeUnitStart`, `utf16CodeUnitEnd`; choseong matches expose `unitStart`, `unitEnd`, `utf8CodeUnitStart`, `utf8CodeUnitEnd`, `utf16CodeUnitStart`, `utf16CodeUnitEnd`.
 
 ## Josa
 
@@ -67,7 +67,7 @@ Selection uses the last Hangul syllable. `으로/로` uses `로` when there is n
 - a Hangul syllable prefix (`한ㄱ`, `하ㄱ`, `한글` all match `한글`; `값` matches query `가` / `갑` / `값` but not `간`)
 - the same non-Hangul character (`Aㅎㄱ` matches `A한글`)
 
-Empty query or query longer than the target → no match. Whitespace in the target must appear in the query (`"한 글"` does not contain `"ㅎㄱ"`). `unitStart`/`unitEnd` (Rust: `unit_start`/`unit_end`) are parsed-unit indexes; `byteStart`/`byteEnd` (Rust: `byte_start`/`byte_end`) are UTF-8 offsets into the original string; `utf16Start`/`utf16End` (Rust: `utf16_start`/`utf16_end`) are UTF-16 code unit offsets suitable for JavaScript `string.slice()`.
+Empty query or query longer than the target → no match. Whitespace in the target must appear in the query (`"한 글"` does not contain `"ㅎㄱ"`). `unitStart`/`unitEnd` (Rust: `unit_start`/`unit_end`) are parsed-unit indexes; `utf8CodeUnitStart`/`utf8CodeUnitEnd` (Rust: `utf8_code_unit_start`/`utf8_code_unit_end`) are UTF-8 code unit offsets into the original string; `utf16CodeUnitStart`/`utf16CodeUnitEnd` (Rust: `utf16_code_unit_start`/`utf16_code_unit_end`) are UTF-16 code unit offsets suitable for JavaScript `string.slice()`.
 
 ## Assemble
 

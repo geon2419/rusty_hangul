@@ -131,10 +131,10 @@ try {
 					: {
 							unitStart: found.unitStart,
 							unitEnd: found.unitEnd,
-							byteStart: found.byteStart,
-							byteEnd: found.byteEnd,
-							utf16Start: found.utf16Start,
-							utf16End: found.utf16End,
+							utf8CodeUnitStart: found.utf8CodeUnitStart,
+							utf8CodeUnitEnd: found.utf8CodeUnitEnd,
+							utf16CodeUnitStart: found.utf16CodeUnitStart,
+							utf16CodeUnitEnd: found.utf16CodeUnitEnd,
 						},
 			);
 			break;
@@ -164,10 +164,10 @@ try {
 							choseong: unit.choseong,
 							jungseong: unit.jungseong,
 							jongseong: unit.jongseong,
-							byteStart: unit.byteStart,
-							byteEnd: unit.byteEnd,
-							utf16Start: unit.utf16Start,
-							utf16End: unit.utf16End,
+							utf8CodeUnitStart: unit.utf8CodeUnitStart,
+							utf8CodeUnitEnd: unit.utf8CodeUnitEnd,
+							utf16CodeUnitStart: unit.utf16CodeUnitStart,
+							utf16CodeUnitEnd: unit.utf16CodeUnitEnd,
 						},
 			);
 			break;

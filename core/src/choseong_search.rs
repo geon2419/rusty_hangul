@@ -8,14 +8,14 @@ pub struct ChoseongMatch {
   pub unit_start: usize,
   /// Exclusive end parsed-unit index.
   pub unit_end: usize,
-  /// Inclusive start byte offset in the source string.
-  pub byte_start: usize,
-  /// Exclusive end byte offset in the source string.
-  pub byte_end: usize,
+  /// Inclusive start UTF-8 code unit offset in the source string.
+  pub utf8_code_unit_start: usize,
+  /// Exclusive end UTF-8 code unit offset in the source string.
+  pub utf8_code_unit_end: usize,
   /// Inclusive start UTF-16 code unit offset in the source string's UTF-16 representation.
-  pub utf16_start: usize,
+  pub utf16_code_unit_start: usize,
   /// Exclusive end UTF-16 code unit offset in the source string's UTF-16 representation.
-  pub utf16_end: usize,
+  pub utf16_code_unit_end: usize,
 }
 
 pub(crate) fn find_choseong(target: &Hangul, query: &str) -> Option<ChoseongMatch> {
@@ -43,10 +43,10 @@ pub(crate) fn find_choseong(target: &Hangul, query: &str) -> Option<ChoseongMatc
       return Some(ChoseongMatch {
         unit_start: start,
         unit_end: start + query_len,
-        byte_start: first.byte_start(),
-        byte_end: last.byte_end(),
-        utf16_start: first.utf16_start(),
-        utf16_end: last.utf16_end(),
+        utf8_code_unit_start: first.utf8_code_unit_start(),
+        utf8_code_unit_end: last.utf8_code_unit_end(),
+        utf16_code_unit_start: first.utf16_code_unit_start(),
+        utf16_code_unit_end: last.utf16_code_unit_end(),
       });
     }
   }

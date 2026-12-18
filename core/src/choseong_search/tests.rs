@@ -3,18 +3,18 @@ use super::*;
 fn match_at(
   unit_start: usize,
   unit_end: usize,
-  byte_start: usize,
-  byte_end: usize,
-  utf16_start: usize,
-  utf16_end: usize,
+  utf8_code_unit_start: usize,
+  utf8_code_unit_end: usize,
+  utf16_code_unit_start: usize,
+  utf16_code_unit_end: usize,
 ) -> ChoseongMatch {
   ChoseongMatch {
     unit_start,
     unit_end,
-    byte_start,
-    byte_end,
-    utf16_start,
-    utf16_end,
+    utf8_code_unit_start,
+    utf8_code_unit_end,
+    utf16_code_unit_start,
+    utf16_code_unit_end,
   }
 }
 
@@ -110,42 +110,48 @@ fn assert_slice(text: &str, query: &str, expected: &str) {
   let hangul = Hangul::new(text);
   let found = hangul.find_choseong(query).expect(query);
   assert_eq!(
-    &hangul.original()[found.byte_start..found.byte_end],
+    &hangul.original()[found.utf8_code_unit_start..found.utf8_code_unit_end],
     expected,
-    "byte slice mismatch for {text:?} / {query:?}"
+    "UTF-8 code unit slice mismatch for {text:?} / {query:?}"
   );
   let utf16: Vec<u16> = hangul
     .original()
     .encode_utf16()
-    .skip(found.utf16_start)
-    .take(found.utf16_end - found.utf16_start)
+    .skip(found.utf16_code_unit_start)
+    .take(found.utf16_code_unit_end - found.utf16_code_unit_start)
     .collect();
   assert_eq!(
     String::from_utf16(&utf16).expect("match range must not split a surrogate pair"),
     expected,
-    "UTF-16 slice mismatch for {text:?} / {query:?}"
+    "UTF-16 code unit slice mismatch for {text:?} / {query:?}"
   );
   assert!(hangul.contains_choseong(query));
 }
 
 #[test]
-fn test_match_byte_range_slices_original() {
+fn test_match_utf8_code_unit_range_slices_original() {
   assert_slice("한글날", "ㅎㄱ", "한글");
   assert_slice("A한글", "ㅎㄱ", "한글");
   assert_slice("한글날", "날", "날");
 }
 
 #[test]
-fn test_match_utf16_range_with_non_bmp_prefix() {
+fn test_match_utf16_code_unit_range_with_non_bmp_prefix() {
   let text = "🙂 한글";
   let found = Hangul::new(text).find_choseong("ㅎㄱ").unwrap();
   assert_eq!((found.unit_start, found.unit_end), (2, 4));
-  assert_eq!((found.byte_start, found.byte_end), (5, 11));
-  assert_eq!((found.utf16_start, found.utf16_end), (3, 5));
+  assert_eq!(
+    (found.utf8_code_unit_start, found.utf8_code_unit_end),
+    (5, 11)
+  );
+  assert_eq!(
+    (found.utf16_code_unit_start, found.utf16_code_unit_end),
+    (3, 5)
+  );
 
   let utf16: Vec<u16> = text.encode_utf16().collect();
   assert_eq!(
-    String::from_utf16(&utf16[found.utf16_start..found.utf16_end]).unwrap(),
+    String::from_utf16(&utf16[found.utf16_code_unit_start..found.utf16_code_unit_end]).unwrap(),
     "한글"
   );
 }

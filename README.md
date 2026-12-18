@@ -10,7 +10,7 @@ Hangul string processing in Rust — syllable disassembly, choseong extraction, 
 - Iterate syllables and inspect choseong / jungseong / jongseong
 - Extract choseong (initial consonants), leaving non-Hangul characters as-is
 - Search text by choseong or progressive syllable prefixes
-- Inspect match and unit ranges as unit indexes, UTF-8 byte offsets, and UTF-16 code unit offsets
+- Inspect match and unit ranges as unit indexes, UTF-8 code unit offsets, and UTF-16 code unit offsets
 - Detect batchim (final consonants) and select a matching josa (or the particle alone)
 - Assemble jamo back into syllables
 
@@ -136,9 +136,9 @@ console.log(text.disassembleToGroups());
 // [["ㅇ", "ㅏ", "ㄴ"], ["ㄴ", "ㅕ", "ㅇ"], ["ㅎ", "ㅏ"], ["ㅅ", "ㅔ"], ["ㅇ", "ㅛ"]]
 console.log(text.getChoseong()); // "ㅇㄴㅎㅅㅇ"
 console.log(text.containsChoseong("ㅇㄴㅎ")); // true
-console.log(text.findChoseong("ㅎㅅ")); // { unitStart: 2, unitEnd: 4, byteStart, byteEnd, utf16Start, utf16End }
+console.log(text.findChoseong("ㅎㅅ")); // { unitStart: 2, unitEnd: 4, utf8CodeUnitStart, utf8CodeUnitEnd, utf16CodeUnitStart, utf16CodeUnitEnd }
 console.log(text.length); // 5
-console.log(text.get(0)); // { original: "안", isHangul: true, ..., byteStart: 0, byteEnd: 3, utf16Start: 0, utf16End: 1 }
+console.log(text.get(0)); // { original: "안", isHangul: true, ..., utf8CodeUnitStart: 0, utf8CodeUnitEnd: 3, utf16CodeUnitStart: 0, utf16CodeUnitEnd: 1 }
 
 const mixed = new Hangul("Hello 안녕!");
 console.log(mixed.getChoseong()); // "Hello ㅇㄴ!"
@@ -152,7 +152,7 @@ console.log(assemble("ㄱㅏㅂㅅ")); // "값"
 console.log(assemble("ㄱㅏㄱㅅㅏ", "compound-final")); // "갃ㅏ"
 ```
 
-`unitStart`/`unitEnd` are parsed-unit indexes. `byteStart`/`byteEnd` are UTF-8 byte offsets. `utf16Start`/`utf16End` are UTF-16 code unit offsets, so they can be passed directly to JavaScript `string.slice()` for highlighting.
+`unitStart`/`unitEnd` are parsed-unit indexes. `utf8CodeUnitStart`/`utf8CodeUnitEnd` are UTF-8 code unit offsets (equivalently byte offsets). `utf16CodeUnitStart`/`utf16CodeUnitEnd` are UTF-16 code unit offsets, so they can be passed directly to JavaScript `string.slice()` for highlighting.
 
 ## WebAssembly example
 

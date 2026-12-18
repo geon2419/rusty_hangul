@@ -31,19 +31,19 @@ const COMPAT_JONGSEONG: [&str; 28] = [
 struct MatchSpans {
   unit_start: usize,
   unit_end: usize,
-  byte_start: usize,
-  byte_end: usize,
-  utf16_start: usize,
-  utf16_end: usize,
+  utf8_code_unit_start: usize,
+  utf8_code_unit_end: usize,
+  utf16_code_unit_start: usize,
+  utf16_code_unit_end: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct SpecUnit {
   original: String,
-  byte_start: usize,
-  byte_end: usize,
-  utf16_start: usize,
-  utf16_end: usize,
+  utf8_code_unit_start: usize,
+  utf8_code_unit_end: usize,
+  utf16_code_unit_start: usize,
+  utf16_code_unit_end: usize,
   jamo: Option<Vec<char>>,
 }
 
@@ -99,21 +99,21 @@ fn spec_parse_units(text: &str) -> Vec<SpecUnit> {
   let chars: Vec<(usize, char)> = text.char_indices().collect();
   let mut units = Vec::new();
   let mut index = 0;
-  let mut utf16_offset = 0usize;
+  let mut utf16_code_unit_offset = 0usize;
 
   while index < chars.len() {
-    let (byte_start, ch) = chars[index];
-    let utf16_start = utf16_offset;
-    utf16_offset += ch.len_utf16();
+    let (utf8_code_unit_start, ch) = chars[index];
+    let utf16_code_unit_start = utf16_code_unit_offset;
+    utf16_code_unit_offset += ch.len_utf16();
 
     if let Some(jamo) = decompose_nfc_syllable(ch) {
-      let byte_end = byte_start + ch.len_utf8();
+      let utf8_code_unit_end = utf8_code_unit_start + ch.len_utf8();
       units.push(SpecUnit {
-        original: text[byte_start..byte_end].to_owned(),
-        byte_start,
-        byte_end,
-        utf16_start,
-        utf16_end: utf16_offset,
+        original: text[utf8_code_unit_start..utf8_code_unit_end].to_owned(),
+        utf8_code_unit_start,
+        utf8_code_unit_end,
+        utf16_code_unit_start,
+        utf16_code_unit_end: utf16_code_unit_offset,
         jamo: Some(jamo),
       });
       index += 1;
@@ -121,28 +121,28 @@ fn spec_parse_units(text: &str) -> Vec<SpecUnit> {
     }
 
     if let Some(choseong_index) = conjoining_choseong_index(ch) {
-      if let Some(&(jungseong_byte_start, jungseong_ch)) = chars.get(index + 1) {
+      if let Some(&(jungseong_utf8_code_unit_start, jungseong_ch)) = chars.get(index + 1) {
         if let Some(jungseong_index) = conjoining_jungseong_index(jungseong_ch) {
-          utf16_offset += jungseong_ch.len_utf16();
-          let mut byte_end = jungseong_byte_start + jungseong_ch.len_utf8();
+          utf16_code_unit_offset += jungseong_ch.len_utf16();
+          let mut utf8_code_unit_end = jungseong_utf8_code_unit_start + jungseong_ch.len_utf8();
           let mut consumed = 2;
           let mut jongseong_index = 0;
 
-          if let Some(&(jongseong_byte_start, jongseong_ch)) = chars.get(index + 2) {
+          if let Some(&(jongseong_utf8_code_unit_start, jongseong_ch)) = chars.get(index + 2) {
             if let Some(index_in_table) = conjoining_jongseong_index(jongseong_ch) {
-              utf16_offset += jongseong_ch.len_utf16();
-              byte_end = jongseong_byte_start + jongseong_ch.len_utf8();
+              utf16_code_unit_offset += jongseong_ch.len_utf16();
+              utf8_code_unit_end = jongseong_utf8_code_unit_start + jongseong_ch.len_utf8();
               consumed = 3;
               jongseong_index = index_in_table;
             }
           }
 
           units.push(SpecUnit {
-            original: text[byte_start..byte_end].to_owned(),
-            byte_start,
-            byte_end,
-            utf16_start,
-            utf16_end: utf16_offset,
+            original: text[utf8_code_unit_start..utf8_code_unit_end].to_owned(),
+            utf8_code_unit_start,
+            utf8_code_unit_end,
+            utf16_code_unit_start,
+            utf16_code_unit_end: utf16_code_unit_offset,
             jamo: Some(syllable_jamo(
               choseong_index,
               jungseong_index,
@@ -155,13 +155,13 @@ fn spec_parse_units(text: &str) -> Vec<SpecUnit> {
       }
     }
 
-    let byte_end = byte_start + ch.len_utf8();
+    let utf8_code_unit_end = utf8_code_unit_start + ch.len_utf8();
     units.push(SpecUnit {
-      original: text[byte_start..byte_end].to_owned(),
-      byte_start,
-      byte_end,
-      utf16_start,
-      utf16_end: utf16_offset,
+      original: text[utf8_code_unit_start..utf8_code_unit_end].to_owned(),
+      utf8_code_unit_start,
+      utf8_code_unit_end,
+      utf16_code_unit_start,
+      utf16_code_unit_end: utf16_code_unit_offset,
       jamo: None,
     });
     index += 1;
@@ -209,10 +209,10 @@ fn spec_find_choseong(target_units: &[SpecUnit], query_units: &[SpecUnit]) -> Op
       return Some(MatchSpans {
         unit_start: start,
         unit_end: start + query_len,
-        byte_start: target_units[start].byte_start,
-        byte_end: target_units[start + query_len - 1].byte_end,
-        utf16_start: target_units[start].utf16_start,
-        utf16_end: target_units[start + query_len - 1].utf16_end,
+        utf8_code_unit_start: target_units[start].utf8_code_unit_start,
+        utf8_code_unit_end: target_units[start + query_len - 1].utf8_code_unit_end,
+        utf16_code_unit_start: target_units[start].utf16_code_unit_start,
+        utf16_code_unit_end: target_units[start + query_len - 1].utf16_code_unit_end,
       });
     }
   }
@@ -224,10 +224,10 @@ fn actual_find_choseong(target: &Hangul, query: &str) -> Option<MatchSpans> {
   target.find_choseong(query).map(|found| MatchSpans {
     unit_start: found.unit_start,
     unit_end: found.unit_end,
-    byte_start: found.byte_start,
-    byte_end: found.byte_end,
-    utf16_start: found.utf16_start,
-    utf16_end: found.utf16_end,
+    utf8_code_unit_start: found.utf8_code_unit_start,
+    utf8_code_unit_end: found.utf8_code_unit_end,
+    utf16_code_unit_start: found.utf16_code_unit_start,
+    utf16_code_unit_end: found.utf16_code_unit_end,
   })
 }
 
