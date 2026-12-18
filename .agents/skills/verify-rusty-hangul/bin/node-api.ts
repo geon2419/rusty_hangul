@@ -133,6 +133,8 @@ try {
 							end: found.end,
 							byteStart: found.byteStart,
 							byteEnd: found.byteEnd,
+							utf16Start: found.utf16Start,
+							utf16End: found.utf16End,
 						},
 			);
 			break;
@@ -162,6 +164,10 @@ try {
 							choseong: unit.choseong,
 							jungseong: unit.jungseong,
 							jongseong: unit.jongseong,
+							byteStart: unit.byteStart,
+							byteEnd: unit.byteEnd,
+							utf16Start: unit.utf16Start,
+							utf16End: unit.utf16End,
 						},
 			);
 			break;
