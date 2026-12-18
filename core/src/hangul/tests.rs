@@ -623,7 +623,44 @@ fn test_unit_originals_rejoin_source() {
     let hangul = Hangul::new(sample);
     let rejoined: String = hangul.units().map(|unit| unit.original()).collect();
     assert_eq!(rejoined, sample, "units should rejoin {sample:?}");
+
+    let utf16: Vec<u16> = sample.encode_utf16().collect();
+    for unit in hangul.units() {
+      let slice = String::from_utf16(&utf16[unit.utf16_start()..unit.utf16_end()])
+        .expect("unit UTF-16 range must not split a surrogate pair");
+      assert_eq!(
+        slice,
+        unit.original(),
+        "UTF-16 range mismatch for unit {:?} in {sample:?}",
+        unit.original()
+      );
+    }
   }
+}
+
+#[test]
+fn test_unit_utf16_ranges_with_emoji_and_nfd() {
+  let text = "🙂A가\u{1100}\u{1161}\u{11AB}";
+  let hangul = Hangul::new(text);
+  let ranges: Vec<_> = hangul
+    .units()
+    .map(|unit| {
+      (
+        (unit.byte_start(), unit.byte_end()),
+        (unit.utf16_start(), unit.utf16_end()),
+      )
+    })
+    .collect();
+
+  assert_eq!(
+    ranges,
+    vec![
+      ((0, 4), (0, 2)),  // 🙂
+      ((4, 5), (2, 3)),  // A
+      ((5, 8), (3, 4)),  // 가
+      ((8, 17), (4, 7)), // NFD 간 cluster
+    ]
+  );
 }
 
 #[test]

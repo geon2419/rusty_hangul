@@ -1,6 +1,6 @@
 ---
 name: verify-choseong-search-formal
-description: Exhaustively verify rusty_hangul choseong/progressive search, NFC/NFD unit parsing, and match byte spans against reference semantics. Use whenever changing core Hangul parsing, jamo decomposition, choseong search, or unit/byte offsets in core/src.
+description: Exhaustively verify rusty_hangul choseong/progressive search, NFC/NFD unit parsing, and match byte/UTF-16 spans against reference semantics. Use whenever changing core Hangul parsing, jamo decomposition, choseong search, or unit/byte/UTF-16 offsets in core/src.
 allowed-tools:
   - exec
   - read
@@ -9,9 +9,9 @@ allowed-tools:
 
 # Verify choseong search formally
 
-This skill checks one promise of the Rust core: for every bounded target/query pair in the verification domain, `find_choseong` returns exactly the first consecutive run of parsed units allowed by the documented choseong, progressive-syllable-prefix, and exact non-Hangul matching rules, with the correct unit indexes and UTF-8 byte offsets; otherwise it returns `None`, and `contains_choseong` agrees.
+This skill checks one promise of the Rust core: for every bounded target/query pair in the verification domain, `find_choseong` returns exactly the first consecutive run of parsed units allowed by the documented choseong, progressive-syllable-prefix, and exact non-Hangul matching rules, with the correct unit indexes, UTF-8 byte offsets, and UTF-16 code unit offsets; otherwise it returns `None`, and `contains_choseong` agrees.
 
-In plain terms: a break can make Korean text search miss a real match, report a false match, or highlight the wrong bytes in the user's source string. Byte offsets that do not land on the matched units can also panic when callers slice the original string.
+In plain terms: a break can make Korean text search miss a real match, report a false match, or highlight the wrong bytes or UTF-16 code units in the user's source string. Byte offsets that do not land on the matched units can also panic when callers slice the original string, and UTF-16 offsets that split surrogate pairs break JavaScript-facing consumers.
 
 ## When to run it
 
@@ -20,7 +20,7 @@ Run the check before handing off any change that touches one of these files or t
 | Covered file | Covered functions or behavior |
 | --- | --- |
 | `core/src/choseong_search.rs` | `find_choseong`, `unit_matches`, `query_choseong`, `is_prefix` |
-| `core/src/hangul.rs` | `Hangul::new`, `parse_char_units`, `get`, `units`, `HangulUnit::byte_start`, `HangulUnit::byte_end`, `HangulUnit::original` |
+| `core/src/hangul.rs` | `Hangul::new`, `parse_char_units`, `get`, `units`, `HangulUnit::byte_start`, `HangulUnit::byte_end`, `HangulUnit::utf16_start`, `HangulUnit::utf16_end`, `HangulUnit::original` |
 | `core/src/hangul_letter.rs` | `HangulLetter::parse`, `parse_from_char`, `disassembled_chars`, `push_disassembled_chars` |
 | `core/src/choseong.rs` | choseong range checks, conjoining/compatibility mapping, `compatibility_index` |
 | `core/src/jungseong.rs` | jungseong range checks and conjoining/compatibility mapping |
@@ -57,17 +57,17 @@ The harness is `core/tests/formal_choseong_search.rs`. It exhaustively enumerate
 
 That alphabet deliberately includes NFC syllables with and without batchim, a compound batchim syllable, a progressive-prefix syllable, compatibility choseong, conjoining NFD choseong/jungseong/jongseong, ASCII, and a four-byte non-Hangul character. The run checks 1,233,321 target/query pairs.
 
-For every pair the harness runs the real public APIs `Hangul::new`, `find_choseong`, and `contains_choseong`. It compares them with an independent reference implementation in the same test file. The reference parser implements the documented unit grammar: one NFC syllable is one unit; conjoining choseong + jungseong + optional jongseong is one unit; every other character is one unit. The reference matcher implements the documented query rules from `llms.txt`: syllable queries match by compatibility-jamo prefix, a lone choseong matches a syllable's initial, and non-Hangul units match only exactly. The comparison includes `start`, `end`, `byte_start`, and `byte_end`, not just existence of a match.
+For every pair the harness runs the real public APIs `Hangul::new`, `find_choseong`, and `contains_choseong`. It compares them with an independent reference implementation in the same test file. The reference parser implements the documented unit grammar: one NFC syllable is one unit; conjoining choseong + jungseong + optional jongseong is one unit; every other character is one unit. The reference matcher implements the documented query rules from `llms.txt`: syllable queries match by compatibility-jamo prefix, a lone choseong matches a syllable's initial, and non-Hangul units match only exactly. The comparison includes `start`, `end`, `byte_start`, `byte_end`, `utf16_start`, and `utf16_end`, not just existence of a match.
 
 ## Reading a failure
 
 A real failure usually looks like this:
 
 ```text
-choseong search mismatch for target "한", query "하": implementation returned None, reference semantics require Some((0, 1, 0, 3))
+choseong search mismatch for target "한", query "하": implementation returned None, reference semantics require Some((0, 1, 0, 3, 0, 1))
 ```
 
-Read the tuple as `(start, end, byte_start, byte_end)`. Here the target syllable `한` occupies unit `[0, 1)` and bytes `[0, 3)`. The progressive query `하` (`ㅎㅏ`) is a jamo prefix of `한` (`ㅎㅏㄴ`), so `None` is a real search bug.
+Read the tuple as `(start, end, byte_start, byte_end, utf16_start, utf16_end)`. Here the target syllable `한` occupies unit `[0, 1)`, bytes `[0, 3)`, and UTF-16 code units `[0, 1)`. The progressive query `하` (`ㅎㅏ`) is a jamo prefix of `한` (`ㅎㅏㄴ`), so `None` is a real search bug.
 
 Use this distinction:
 

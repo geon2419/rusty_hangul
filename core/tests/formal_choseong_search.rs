@@ -32,6 +32,8 @@ struct SpecUnit {
   original: String,
   byte_start: usize,
   byte_end: usize,
+  utf16_start: usize,
+  utf16_end: usize,
   jamo: Option<Vec<char>>,
 }
 
@@ -87,9 +89,12 @@ fn spec_parse_units(text: &str) -> Vec<SpecUnit> {
   let chars: Vec<(usize, char)> = text.char_indices().collect();
   let mut units = Vec::new();
   let mut index = 0;
+  let mut utf16_cursor = 0usize;
 
   while index < chars.len() {
     let (byte_start, ch) = chars[index];
+    let utf16_start = utf16_cursor;
+    utf16_cursor += ch.len_utf16();
 
     if let Some(jamo) = decompose_nfc_syllable(ch) {
       let byte_end = byte_start + ch.len_utf8();
@@ -97,6 +102,8 @@ fn spec_parse_units(text: &str) -> Vec<SpecUnit> {
         original: text[byte_start..byte_end].to_owned(),
         byte_start,
         byte_end,
+        utf16_start,
+        utf16_end: utf16_cursor,
         jamo: Some(jamo),
       });
       index += 1;
@@ -106,12 +113,14 @@ fn spec_parse_units(text: &str) -> Vec<SpecUnit> {
     if let Some(choseong_index) = conjoining_choseong_index(ch) {
       if let Some(&(jungseong_byte, jungseong_ch)) = chars.get(index + 1) {
         if let Some(jungseong_index) = conjoining_jungseong_index(jungseong_ch) {
+          utf16_cursor += jungseong_ch.len_utf16();
           let mut byte_end = jungseong_byte + jungseong_ch.len_utf8();
           let mut consumed = 2;
           let mut jongseong_index = 0;
 
           if let Some(&(jongseong_byte, jongseong_ch)) = chars.get(index + 2) {
             if let Some(index_in_table) = conjoining_jongseong_index(jongseong_ch) {
+              utf16_cursor += jongseong_ch.len_utf16();
               byte_end = jongseong_byte + jongseong_ch.len_utf8();
               consumed = 3;
               jongseong_index = index_in_table;
@@ -122,6 +131,8 @@ fn spec_parse_units(text: &str) -> Vec<SpecUnit> {
             original: text[byte_start..byte_end].to_owned(),
             byte_start,
             byte_end,
+            utf16_start,
+            utf16_end: utf16_cursor,
             jamo: Some(syllable_jamo(
               choseong_index,
               jungseong_index,
@@ -139,6 +150,8 @@ fn spec_parse_units(text: &str) -> Vec<SpecUnit> {
       original: text[byte_start..byte_end].to_owned(),
       byte_start,
       byte_end,
+      utf16_start,
+      utf16_end: utf16_cursor,
       jamo: None,
     });
     index += 1;
@@ -176,7 +189,7 @@ fn spec_unit_matches(query: &SpecUnit, target: &SpecUnit) -> bool {
 fn spec_find_choseong(
   target_units: &[SpecUnit],
   query_units: &[SpecUnit],
-) -> Option<(usize, usize, usize, usize)> {
+) -> Option<(usize, usize, usize, usize, usize, usize)> {
   if query_units.is_empty() || query_units.len() > target_units.len() {
     return None;
   }
@@ -191,6 +204,8 @@ fn spec_find_choseong(
         start + query_len,
         target_units[start].byte_start,
         target_units[start + query_len - 1].byte_end,
+        target_units[start].utf16_start,
+        target_units[start + query_len - 1].utf16_end,
       ));
     }
   }
@@ -198,14 +213,19 @@ fn spec_find_choseong(
   None
 }
 
-fn actual_find_choseong(target: &Hangul, query: &str) -> Option<(usize, usize, usize, usize)> {
+fn actual_find_choseong(
+  target: &Hangul,
+  query: &str,
+) -> Option<(usize, usize, usize, usize, usize, usize)> {
   target.find_choseong(query).map(
     |ChoseongMatch {
        start,
        end,
        byte_start,
        byte_end,
-     }| (start, end, byte_start, byte_end),
+       utf16_start,
+       utf16_end,
+     }| { (start, end, byte_start, byte_end, utf16_start, utf16_end) },
   )
 }
 
@@ -251,7 +271,7 @@ fn exhaustive_bounded_choseong_search_matches_reference_semantics() {
       assert_eq!(
         actual,
         expected,
-        "choseong search mismatch for target {target_text:?}, query {query_text:?}: implementation returned {actual:?}, reference semantics require {expected:?}"
+        "choseong search mismatch for target {target_text:?}, query {query_text:?}: implementation returned {actual:?}, reference semantics require {expected:?} ((start, end, byte_start, byte_end, utf16_start, utf16_end))"
       );
       assert_eq!(
         target.contains_choseong(query_text),

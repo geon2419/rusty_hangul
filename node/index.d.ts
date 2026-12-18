@@ -14,6 +14,8 @@ export declare class ChoseongMatch {
   get end(): number
   get byteStart(): number
   get byteEnd(): number
+  get utf16Start(): number
+  get utf16End(): number
 }
 export type ChoseongMatchJs = ChoseongMatch
 
@@ -37,6 +39,10 @@ export declare class HangulCharUnit {
   get choseong(): string | null
   get jungseong(): string | null
   get jongseong(): string | null
+  get byteStart(): number
+  get byteEnd(): number
+  get utf16Start(): number
+  get utf16End(): number
 }
 
 export declare function assemble(text: string, policy?: AssemblePolicy | undefined | null): string

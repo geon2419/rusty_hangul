@@ -12,6 +12,10 @@ pub struct ChoseongMatch {
   pub byte_start: usize,
   /// Exclusive end byte offset in the source string.
   pub byte_end: usize,
+  /// Inclusive start UTF-16 code unit offset in the source string's UTF-16 representation.
+  pub utf16_start: usize,
+  /// Exclusive end UTF-16 code unit offset in the source string's UTF-16 representation.
+  pub utf16_end: usize,
 }
 
 pub(crate) fn find_choseong(target: &Hangul, query: &str) -> Option<ChoseongMatch> {
@@ -41,6 +45,8 @@ pub(crate) fn find_choseong(target: &Hangul, query: &str) -> Option<ChoseongMatc
         end: start + query_len,
         byte_start: first.byte_start(),
         byte_end: last.byte_end(),
+        utf16_start: first.utf16_start(),
+        utf16_end: last.utf16_end(),
       });
     }
   }

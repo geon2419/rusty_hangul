@@ -12,6 +12,8 @@ struct CharUnit {
   hangul: Option<HangulLetter>,
   start_byte: usize,
   end_byte: usize,
+  start_utf16: usize,
+  end_utf16: usize,
 }
 
 /// One parsed slot in a [`Hangul`] value: a Hangul syllable or a single other character.
@@ -24,6 +26,8 @@ pub struct HangulUnit<'a> {
   letter: Option<&'a HangulLetter>,
   start_byte: usize,
   end_byte: usize,
+  start_utf16: usize,
+  end_utf16: usize,
 }
 
 impl<'a> HangulUnit<'a> {
@@ -61,6 +65,16 @@ impl<'a> HangulUnit<'a> {
   pub fn byte_end(&self) -> usize {
     self.end_byte
   }
+
+  /// Inclusive-exclusive UTF-16 code unit range start in the source string's UTF-16 representation.
+  pub fn utf16_start(&self) -> usize {
+    self.start_utf16
+  }
+
+  /// Inclusive-exclusive UTF-16 code unit range end in the source string's UTF-16 representation.
+  pub fn utf16_end(&self) -> usize {
+    self.end_utf16
+  }
 }
 
 impl CharUnit {
@@ -74,6 +88,8 @@ impl CharUnit {
       letter: self.hangul.as_ref(),
       start_byte: self.start_byte,
       end_byte: self.end_byte,
+      start_utf16: self.start_utf16,
+      end_utf16: self.end_utf16,
     }
   }
 }
@@ -104,13 +120,18 @@ impl Hangul {
   fn parse_char_units(string: &str) -> Vec<CharUnit> {
     let mut char_units = Vec::with_capacity(string.chars().count());
     let mut chars = string.char_indices().peekable();
+    let mut utf16_cursor = 0usize;
 
     while let Some((start_byte, ch)) = chars.next() {
+      let start_utf16 = utf16_cursor;
+      utf16_cursor += ch.len_utf16();
       if let Some(letter) = HangulLetter::parse_from_char(ch) {
         char_units.push(CharUnit {
           hangul: Some(letter),
           start_byte,
           end_byte: start_byte + ch.len_utf8(),
+          start_utf16,
+          end_utf16: utf16_cursor,
         });
         continue;
       }
@@ -119,6 +140,7 @@ impl Hangul {
         if let Some(&(_, jung)) = chars.peek() {
           if Jungseong::is_conjoining_jungseong(jung as u32) {
             let (jung_start_byte, jung) = chars.next().unwrap();
+            utf16_cursor += jung.len_utf16();
 
             let mut syllable = String::with_capacity(3);
             syllable.push(ch);
@@ -128,6 +150,7 @@ impl Hangul {
             if let Some(&(jong_start_byte, jong)) = chars.peek() {
               if Jongseong::is_conjoining_jongseong(jong as u32) {
                 chars.next();
+                utf16_cursor += jong.len_utf16();
                 syllable.push(jong);
                 end_byte = jong_start_byte + jong.len_utf8();
               }
@@ -140,6 +163,8 @@ impl Hangul {
               hangul: Some(letter),
               start_byte,
               end_byte,
+              start_utf16,
+              end_utf16: utf16_cursor,
             });
             continue;
           }
@@ -150,6 +175,8 @@ impl Hangul {
         hangul: None,
         start_byte,
         end_byte: start_byte + ch.len_utf8(),
+        start_utf16,
+        end_utf16: utf16_cursor,
       });
     }
 

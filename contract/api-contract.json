@@ -24,8 +24,8 @@
     ]
   },
   "policies": ["next-syllable", "compound-final"],
-  "unitFields": ["original", "isHangul", "choseong", "jungseong", "jongseong"],
-  "matchFields": ["start", "end", "byteStart", "byteEnd"],
+  "unitFields": ["original", "isHangul", "choseong", "jungseong", "jongseong", "byteStart", "byteEnd", "utf16Start", "utf16End"],
+  "matchFields": ["start", "end", "byteStart", "byteEnd", "utf16Start", "utf16End"],
   "cases": [
     {
       "id": "disassemble-hangul",
@@ -81,7 +81,11 @@
         "isHangul": true,
         "choseong": "ㄱ",
         "jungseong": "ㅏ",
-        "jongseong": null
+        "jongseong": null,
+        "byteStart": 0,
+        "byteEnd": 3,
+        "utf16Start": 0,
+        "utf16End": 1
       }
     },
     {
@@ -95,7 +99,11 @@
         "isHangul": false,
         "choseong": null,
         "jungseong": null,
-        "jongseong": null
+        "jongseong": null,
+        "byteStart": 3,
+        "byteEnd": 4,
+        "utf16Start": 1,
+        "utf16End": 2
       }
     },
     {
@@ -117,7 +125,29 @@
         "isHangul": true,
         "choseong": "ㄱ",
         "jungseong": "ㅏ",
-        "jongseong": "ㄴ"
+        "jongseong": "ㄴ",
+        "byteStart": 0,
+        "byteEnd": 9,
+        "utf16Start": 0,
+        "utf16End": 3
+      }
+    },
+    {
+      "id": "unit-non-bmp",
+      "op": "unitAt",
+      "text": "🙂가",
+      "args": [0],
+      "shape": "unit",
+      "expect": {
+        "original": "🙂",
+        "isHangul": false,
+        "choseong": null,
+        "jungseong": null,
+        "jongseong": null,
+        "byteStart": 0,
+        "byteEnd": 4,
+        "utf16Start": 0,
+        "utf16End": 2
       }
     },
     {
@@ -154,7 +184,15 @@
       "text": "한글",
       "args": ["한ㄱ"],
       "shape": "match",
-      "expect": { "start": 0, "end": 2, "byteStart": 0, "byteEnd": 6 }
+      "expect": { "start": 0, "end": 2, "byteStart": 0, "byteEnd": 6, "utf16Start": 0, "utf16End": 2 }
+    },
+    {
+      "id": "find-choseong-non-bmp-prefix",
+      "op": "findChoseong",
+      "text": "🙂 한글",
+      "args": ["ㅎㄱ"],
+      "shape": "match",
+      "expect": { "start": 2, "end": 4, "byteStart": 5, "byteEnd": 11, "utf16Start": 3, "utf16End": 5 }
     },
     {
       "id": "assemble-basic",

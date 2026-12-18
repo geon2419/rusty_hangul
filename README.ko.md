@@ -10,6 +10,7 @@ Rust로 만든 한글 문자열 처리 라이브러리입니다. 음절 분해, 
 - 음절 단위 순회 및 초·중·종성 확인
 - 초성 추출 (한글이 아닌 문자는 그대로 유지)
 - 초성·음절 접두로 검색
+- 매치·유닛 범위를 unit index, UTF-8 byte offset, UTF-16 code unit offset으로 확인
 - 받침 확인 및 조사 선택 (조사만 반환하는 API 포함)
 - 자모를 음절로 조립
 
@@ -135,9 +136,9 @@ console.log(text.disassembleToGroups());
 // [["ㅇ", "ㅏ", "ㄴ"], ["ㄴ", "ㅕ", "ㅇ"], ["ㅎ", "ㅏ"], ["ㅅ", "ㅔ"], ["ㅇ", "ㅛ"]]
 console.log(text.getChoseong()); // "ㅇㄴㅎㅅㅇ"
 console.log(text.containsChoseong("ㅇㄴㅎ")); // true
-console.log(text.findChoseong("ㅎㅅ")); // { start: 2, end: 4, byteStart, byteEnd }
+console.log(text.findChoseong("ㅎㅅ")); // { start: 2, end: 4, byteStart, byteEnd, utf16Start, utf16End }
 console.log(text.length); // 5
-console.log(text.get(0)); // { original: "안", isHangul: true, choseong: "ㅇ", jungseong: "ㅏ", jongseong: "ㄴ" }
+console.log(text.get(0)); // { original: "안", isHangul: true, ..., byteStart: 0, byteEnd: 3, utf16Start: 0, utf16End: 1 }
 
 const mixed = new Hangul("Hello 안녕!");
 console.log(mixed.getChoseong()); // "Hello ㅇㄴ!"
@@ -150,6 +151,8 @@ console.log(new Hangul("사과").josaParticle("을/를")); // "를"
 console.log(assemble("ㄱㅏㅂㅅ")); // "값"
 console.log(assemble("ㄱㅏㄱㅅㅏ", "compound-final")); // "갃ㅏ"
 ```
+
+`byteStart`/`byteEnd`는 UTF-8 byte offset입니다. `utf16Start`/`utf16End`는 UTF-16 code unit offset이라서 하이라이팅할 때 JavaScript `string.slice()`에 바로 넣을 수 있습니다.
 
 ## WebAssembly 예시
 

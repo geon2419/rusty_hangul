@@ -26,6 +26,26 @@ describe("node bindings", () => {
 		expect(() => new Hangul("사과").josa("을")).toThrow();
 	});
 
+	it("returns UTF-16 ranges usable with JavaScript string slice", () => {
+		const text = "🙂 한글";
+		const match = new Hangul(text).findChoseong("ㅎㄱ");
+		if (!match) {
+			throw new Error("expected a choseong match");
+		}
+
+		expect(match.byteStart).toBe(5);
+		expect(match.byteEnd).toBe(11);
+		expect(match.utf16Start).toBe(3);
+		expect(match.utf16End).toBe(5);
+		expect(text.slice(match.utf16Start, match.utf16End)).toBe("한글");
+
+		const unit = new Hangul("🙂가").get(0);
+		expect(unit?.byteStart).toBe(0);
+		expect(unit?.byteEnd).toBe(4);
+		expect(unit?.utf16Start).toBe(0);
+		expect(unit?.utf16End).toBe(2);
+	});
+
 	it("returns the full NFD syllable as unit original", () => {
 		const nfd = new Hangul("\u{1100}\u{1161}\u{11AB}");
 

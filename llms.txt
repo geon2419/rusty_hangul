@@ -49,7 +49,7 @@ bun run wasm:build
 
 `len()` / `.length` / `hangulLen` count parsed units (NFC syllable or one NFD jamo cluster), not UTF-8 bytes.
 
-Rust also exports `HangulUnit`, `HangulLetter`, `ChoseongMatch`, `JosaError`, `AssemblePolicy`. Node/WASM units expose `original`, `isHangul`, `choseong`, `jungseong`, `jongseong`.
+Rust also exports `HangulUnit`, `HangulLetter`, `ChoseongMatch`, `JosaError`, `AssemblePolicy`. Node/WASM units expose `original`, `isHangul`, `choseong`, `jungseong`, `jongseong`, `byteStart`, `byteEnd`, `utf16Start`, `utf16End`.
 
 ## Josa
 
@@ -67,7 +67,7 @@ Selection uses the last Hangul syllable. `으로/로` uses `로` when there is n
 - a Hangul syllable prefix (`한ㄱ`, `하ㄱ`, `한글` all match `한글`; `값` matches query `가` / `갑` / `값` but not `간`)
 - the same non-Hangul character (`Aㅎㄱ` matches `A한글`)
 
-Empty query or query longer than the target → no match. Whitespace in the target must appear in the query (`"한 글"` does not contain `"ㅎㄱ"`). Indices `start`/`end` are unit offsets; `byteStart`/`byteEnd` are UTF-8 offsets into the original string.
+Empty query or query longer than the target → no match. Whitespace in the target must appear in the query (`"한 글"` does not contain `"ㅎㄱ"`). Indices `start`/`end` are unit offsets; `byteStart`/`byteEnd` are UTF-8 offsets into the original string; `utf16Start`/`utf16End` are UTF-16 code unit offsets suitable for JavaScript `string.slice()`. In Rust the byte fields are `byte_start`/`byte_end` and the UTF-16 fields are `utf16_start`/`utf16_end`.
 
 ## Assemble
 
