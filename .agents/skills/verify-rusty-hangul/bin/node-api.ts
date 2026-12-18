@@ -129,8 +129,8 @@ try {
 				found === null
 					? null
 					: {
-							start: found.start,
-							end: found.end,
+							unitStart: found.unitStart,
+							unitEnd: found.unitEnd,
 							byteStart: found.byteStart,
 							byteEnd: found.byteEnd,
 							utf16Start: found.utf16Start,

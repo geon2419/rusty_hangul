@@ -25,7 +25,7 @@
   },
   "policies": ["next-syllable", "compound-final"],
   "unitFields": ["original", "isHangul", "choseong", "jungseong", "jongseong", "byteStart", "byteEnd", "utf16Start", "utf16End"],
-  "matchFields": ["start", "end", "byteStart", "byteEnd", "utf16Start", "utf16End"],
+  "matchFields": ["unitStart", "unitEnd", "byteStart", "byteEnd", "utf16Start", "utf16End"],
   "cases": [
     {
       "id": "disassemble-hangul",
@@ -184,7 +184,7 @@
       "text": "한글",
       "args": ["한ㄱ"],
       "shape": "match",
-      "expect": { "start": 0, "end": 2, "byteStart": 0, "byteEnd": 6, "utf16Start": 0, "utf16End": 2 }
+      "expect": { "unitStart": 0, "unitEnd": 2, "byteStart": 0, "byteEnd": 6, "utf16Start": 0, "utf16End": 2 }
     },
     {
       "id": "find-choseong-non-bmp-prefix",
@@ -192,7 +192,7 @@
       "text": "🙂 한글",
       "args": ["ㅎㄱ"],
       "shape": "match",
-      "expect": { "start": 2, "end": 4, "byteStart": 5, "byteEnd": 11, "utf16Start": 3, "utf16End": 5 }
+      "expect": { "unitStart": 2, "unitEnd": 4, "byteStart": 5, "byteEnd": 11, "utf16Start": 3, "utf16End": 5 }
     },
     {
       "id": "assemble-basic",

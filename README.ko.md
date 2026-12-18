@@ -101,7 +101,7 @@ assert_eq!(
 );
 assert_eq!(text.get_choseong(), "ㅇㄴㅎㅅㅇ");
 assert!(text.contains_choseong("ㅇㄴㅎ"));
-assert_eq!(text.find_choseong("ㅎㅅ").unwrap().start, 2);
+assert_eq!(text.find_choseong("ㅎㅅ").unwrap().unit_start, 2);
 assert_eq!(text.len(), 5);
 assert!(text.get(0).unwrap().is_hangul());
 
@@ -136,7 +136,7 @@ console.log(text.disassembleToGroups());
 // [["ㅇ", "ㅏ", "ㄴ"], ["ㄴ", "ㅕ", "ㅇ"], ["ㅎ", "ㅏ"], ["ㅅ", "ㅔ"], ["ㅇ", "ㅛ"]]
 console.log(text.getChoseong()); // "ㅇㄴㅎㅅㅇ"
 console.log(text.containsChoseong("ㅇㄴㅎ")); // true
-console.log(text.findChoseong("ㅎㅅ")); // { start: 2, end: 4, byteStart, byteEnd, utf16Start, utf16End }
+console.log(text.findChoseong("ㅎㅅ")); // { unitStart: 2, unitEnd: 4, byteStart, byteEnd, utf16Start, utf16End }
 console.log(text.length); // 5
 console.log(text.get(0)); // { original: "안", isHangul: true, ..., byteStart: 0, byteEnd: 3, utf16Start: 0, utf16End: 1 }
 
@@ -152,7 +152,7 @@ console.log(assemble("ㄱㅏㅂㅅ")); // "값"
 console.log(assemble("ㄱㅏㄱㅅㅏ", "compound-final")); // "갃ㅏ"
 ```
 
-`byteStart`/`byteEnd`는 UTF-8 byte offset입니다. `utf16Start`/`utf16End`는 UTF-16 code unit offset이라서 하이라이팅할 때 JavaScript `string.slice()`에 바로 넣을 수 있습니다.
+`unitStart`/`unitEnd`는 파싱된 unit index입니다. `byteStart`/`byteEnd`는 UTF-8 byte offset이고, `utf16Start`/`utf16End`는 UTF-16 code unit offset이라서 하이라이팅할 때 JavaScript `string.slice()`에 바로 넣을 수 있습니다.
 
 ## WebAssembly 예시
 
@@ -178,7 +178,7 @@ console.log(disassemble("안녕하세요")); // "ㅇㅏㄴㄴㅕㅇㅎㅏㅅㅔ�
 console.log(disassembleToGroups("값")); // [["ㄱ", "ㅏ", "ㅂ", "ㅅ"]]
 console.log(getChoseong("Hello 안녕!")); // "Hello ㅇㄴ!"
 console.log(containsChoseong("한글", "ㅎㄱ")); // true
-console.log(findChoseong("한글", "한ㄱ")); // { start: 0, end: 2, ... }
+console.log(findChoseong("한글", "한ㄱ")); // { unitStart: 0, unitEnd: 2, ... }
 console.log(hasBatchim("한")); // true
 console.log(josa("사과", "을/를")); // "사과를"
 console.log(josaParticle("사과", "을/를")); // "를"

@@ -71,8 +71,10 @@ pub fn find_choseong(text: &str, query: &str) -> Option<JsChoseongMatch> {
 
 #[wasm_bindgen(js_name = ChoseongMatch)]
 pub struct JsChoseongMatch {
-  pub start: usize,
-  pub end: usize,
+  #[wasm_bindgen(js_name = unitStart)]
+  pub unit_start: usize,
+  #[wasm_bindgen(js_name = unitEnd)]
+  pub unit_end: usize,
   #[wasm_bindgen(js_name = byteStart)]
   pub byte_start: usize,
   #[wasm_bindgen(js_name = byteEnd)]
@@ -85,8 +87,8 @@ pub struct JsChoseongMatch {
 
 fn match_to_js(found: hangul::ChoseongMatch) -> JsChoseongMatch {
   JsChoseongMatch {
-    start: found.start,
-    end: found.end,
+    unit_start: found.unit_start,
+    unit_end: found.unit_end,
     byte_start: found.byte_start,
     byte_end: found.byte_end,
     utf16_start: found.utf16_start,
@@ -187,7 +189,7 @@ mod tests {
     assert_eq!(assemble("ㄱㅏㄱㅅㅏ", None).unwrap(), "각사");
     assert!(contains_choseong("한글", "ㅎㄱ"));
     let found = find_choseong("한글", "한ㄱ").unwrap();
-    assert_eq!(found.end, 2);
+    assert_eq!((found.unit_start, found.unit_end), (0, 2));
     assert_eq!((found.byte_start, found.byte_end), (0, 6));
     assert_eq!((found.utf16_start, found.utf16_end), (0, 2));
   }

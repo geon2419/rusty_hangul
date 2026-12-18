@@ -57,21 +57,21 @@ The harness is `core/tests/formal_choseong_search.rs`. It exhaustively enumerate
 
 That alphabet deliberately includes NFC syllables with and without batchim, a compound batchim syllable, a progressive-prefix syllable, compatibility choseong, conjoining NFD choseong/jungseong/jongseong, ASCII, and a four-byte non-Hangul character. The run checks 1,233,321 target/query pairs.
 
-For every pair the harness runs the real public APIs `Hangul::new`, `find_choseong`, and `contains_choseong`. It compares them with an independent reference implementation in the same test file. The reference parser implements the documented unit grammar: one NFC syllable is one unit; conjoining choseong + jungseong + optional jongseong is one unit; every other character is one unit. The reference matcher implements the documented query rules from `llms.txt`: syllable queries match by compatibility-jamo prefix, a lone choseong matches a syllable's initial, and non-Hangul units match only exactly. The comparison includes `start`, `end`, `byte_start`, `byte_end`, `utf16_start`, and `utf16_end`, not just existence of a match.
+For every pair the harness runs the real public APIs `Hangul::new`, `find_choseong`, and `contains_choseong`. It compares them with an independent reference implementation in the same test file. The reference parser implements the documented unit grammar: one NFC syllable is one unit; conjoining choseong + jungseong + optional jongseong is one unit; every other character is one unit. The reference matcher implements the documented query rules from `llms.txt`: syllable queries match by compatibility-jamo prefix, a lone choseong matches a syllable's initial, and non-Hangul units match only exactly. The comparison includes `unit_start`, `unit_end`, `byte_start`, `byte_end`, `utf16_start`, and `utf16_end`, not just existence of a match.
 
 ## Reading a failure
 
 A real failure usually looks like this:
 
 ```text
-choseong search mismatch for target "한", query "하": implementation returned None, reference semantics require Some((0, 1, 0, 3, 0, 1))
+choseong search mismatch for target "한", query "하": implementation returned None, reference semantics require Some(MatchSpans { unit_start: 0, unit_end: 1, byte_start: 0, byte_end: 3, utf16_start: 0, utf16_end: 1 })
 ```
 
-Read the tuple as `(start, end, byte_start, byte_end, utf16_start, utf16_end)`. Here the target syllable `한` occupies unit `[0, 1)`, bytes `[0, 3)`, and UTF-16 code units `[0, 1)`. The progressive query `하` (`ㅎㅏ`) is a jamo prefix of `한` (`ㅎㅏㄴ`), so `None` is a real search bug.
+Read the named `MatchSpans` fields as `(unit_start, unit_end, byte_start, byte_end, utf16_start, utf16_end)` for compactness. Here the target syllable `한` occupies unit `[0, 1)`, bytes `[0, 3)`, and UTF-16 code units `[0, 1)`. The progressive query `하` (`ㅎㅏ`) is a jamo prefix of `한` (`ㅎㅏㄴ`), so `None` is a real search bug.
 
 Use this distinction:
 
-- **Real product bug:** the implementation's result contradicts the documented semantics in `llms.txt` under "Choseong search" or the NFD-unit rule near the end of that file. Report the exact target, query, actual tuple or `None`, and required tuple or `None`. Do not weaken the reference semantics to hide it.
+- **Real product bug:** the implementation's result contradicts the documented semantics in `llms.txt` under "Choseong search" or the NFD-unit rule near the end of that file. Report the exact target, query, actual `MatchSpans` or `None`, and required `MatchSpans` or `None`. Do not weaken the reference semantics to hide it.
 - **Harness compile error:** treat as a broken verification harness or an API change. If the API change was intentional, update the harness call sites and this skill together.
 - **Intentional semantics change:** first confirm the documentation and examples were intentionally changed. Then update the independent reference parser/matcher in `core/tests/formal_choseong_search.rs` to the new documented semantics, not by copying the implementation blindly. Extend the alphabet or bounds if the change adds a new class of input.
 - **Suspicious oracle failure:** if implementation and reference disagree because the reference grammar itself misreads Unicode or the documented rules, fix the reference. Keep the failing output in the commit or handoff notes as evidence of why the oracle changed.

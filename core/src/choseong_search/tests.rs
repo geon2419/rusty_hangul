@@ -1,16 +1,16 @@
 use super::*;
 
 fn match_at(
-  start: usize,
-  end: usize,
+  unit_start: usize,
+  unit_end: usize,
   byte_start: usize,
   byte_end: usize,
   utf16_start: usize,
   utf16_end: usize,
 ) -> ChoseongMatch {
   ChoseongMatch {
-    start,
-    end,
+    unit_start,
+    unit_end,
     byte_start,
     byte_end,
     utf16_start,
@@ -139,7 +139,7 @@ fn test_match_byte_range_slices_original() {
 fn test_match_utf16_range_with_non_bmp_prefix() {
   let text = "🙂 한글";
   let found = Hangul::new(text).find_choseong("ㅎㄱ").unwrap();
-  assert_eq!((found.start, found.end), (2, 4));
+  assert_eq!((found.unit_start, found.unit_end), (2, 4));
   assert_eq!((found.byte_start, found.byte_end), (5, 11));
   assert_eq!((found.utf16_start, found.utf16_end), (3, 5));
 

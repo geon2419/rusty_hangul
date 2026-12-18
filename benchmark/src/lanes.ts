@@ -90,13 +90,17 @@ const runners: Record<string, Partial<Record<LaneName, Runner>>> = {
 		"rusty-hangul/wasm": (text, arg) => wasm.containsChoseong(text, arg),
 	},
 	"find-choseong": {
-		"rusty-hangul/node": (text, arg) => new Hangul(text).findChoseong(arg),
+		"rusty-hangul/node": (text, arg) => {
+			const match = new Hangul(text).findChoseong(arg);
+			if (!match) return null;
+			return { unitStart: match.unitStart, unitEnd: match.unitEnd };
+		},
 		"rusty-hangul/wasm": (text, arg) => {
 			const match = wasm.findChoseong(text, arg);
 			if (!match) return null;
-			const { start, end } = match;
+			const { unitStart, unitEnd } = match;
 			match.free();
-			return { start, end };
+			return { unitStart, unitEnd };
 		},
 	},
 };
@@ -134,8 +138,11 @@ export const benchmarks: Benchmark[] = workloads.flatMap((workload) => {
 
 const normalize = (value: unknown) =>
 	JSON.stringify(value, (_key, item) =>
-		typeof item === "object" && item !== null && "start" in item && "end" in item
-			? { start: item.start, end: item.end }
+		typeof item === "object" &&
+		item !== null &&
+		"unitStart" in item &&
+		"unitEnd" in item
+			? { unitStart: item.unitStart, unitEnd: item.unitEnd }
 			: item,
 	);
 

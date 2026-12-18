@@ -10,8 +10,8 @@
 export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-wasip1'
 
 export declare class ChoseongMatch {
-  get start(): number
-  get end(): number
+  get unitStart(): number
+  get unitEnd(): number
   get byteStart(): number
   get byteEnd(): number
   get utf16Start(): number

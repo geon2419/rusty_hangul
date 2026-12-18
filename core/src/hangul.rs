@@ -10,10 +10,10 @@ use crate::jungseong::Jungseong;
 #[derive(Clone)]
 struct CharUnit {
   hangul: Option<HangulLetter>,
-  start_byte: usize,
-  end_byte: usize,
-  start_utf16: usize,
-  end_utf16: usize,
+  byte_start: usize,
+  byte_end: usize,
+  utf16_start: usize,
+  utf16_end: usize,
 }
 
 /// One parsed slot in a [`Hangul`] value: a Hangul syllable or a single other character.
@@ -24,10 +24,10 @@ struct CharUnit {
 pub struct HangulUnit<'a> {
   original: &'a str,
   letter: Option<&'a HangulLetter>,
-  start_byte: usize,
-  end_byte: usize,
-  start_utf16: usize,
-  end_utf16: usize,
+  byte_start: usize,
+  byte_end: usize,
+  utf16_start: usize,
+  utf16_end: usize,
 }
 
 impl<'a> HangulUnit<'a> {
@@ -58,38 +58,38 @@ impl<'a> HangulUnit<'a> {
 
   /// Inclusive-exclusive byte range start in [`Hangul::original`].
   pub fn byte_start(&self) -> usize {
-    self.start_byte
+    self.byte_start
   }
 
   /// Inclusive-exclusive byte range end in [`Hangul::original`].
   pub fn byte_end(&self) -> usize {
-    self.end_byte
+    self.byte_end
   }
 
   /// Inclusive-exclusive UTF-16 code unit range start in the source string's UTF-16 representation.
   pub fn utf16_start(&self) -> usize {
-    self.start_utf16
+    self.utf16_start
   }
 
   /// Inclusive-exclusive UTF-16 code unit range end in the source string's UTF-16 representation.
   pub fn utf16_end(&self) -> usize {
-    self.end_utf16
+    self.utf16_end
   }
 }
 
 impl CharUnit {
   fn source<'a>(&self, text: &'a str) -> &'a str {
-    &text[self.start_byte..self.end_byte]
+    &text[self.byte_start..self.byte_end]
   }
 
   fn as_unit<'a>(&'a self, text: &'a str) -> HangulUnit<'a> {
     HangulUnit {
       original: self.source(text),
       letter: self.hangul.as_ref(),
-      start_byte: self.start_byte,
-      end_byte: self.end_byte,
-      start_utf16: self.start_utf16,
-      end_utf16: self.end_utf16,
+      byte_start: self.byte_start,
+      byte_end: self.byte_end,
+      utf16_start: self.utf16_start,
+      utf16_end: self.utf16_end,
     }
   }
 }
@@ -120,18 +120,18 @@ impl Hangul {
   fn parse_char_units(string: &str) -> Vec<CharUnit> {
     let mut char_units = Vec::with_capacity(string.chars().count());
     let mut chars = string.char_indices().peekable();
-    let mut utf16_cursor = 0usize;
+    let mut utf16_offset = 0usize;
 
-    while let Some((start_byte, ch)) = chars.next() {
-      let start_utf16 = utf16_cursor;
-      utf16_cursor += ch.len_utf16();
+    while let Some((byte_start, ch)) = chars.next() {
+      let utf16_start = utf16_offset;
+      utf16_offset += ch.len_utf16();
       if let Some(letter) = HangulLetter::parse_from_char(ch) {
         char_units.push(CharUnit {
           hangul: Some(letter),
-          start_byte,
-          end_byte: start_byte + ch.len_utf8(),
-          start_utf16,
-          end_utf16: utf16_cursor,
+          byte_start,
+          byte_end: byte_start + ch.len_utf8(),
+          utf16_start,
+          utf16_end: utf16_offset,
         });
         continue;
       }
@@ -139,20 +139,20 @@ impl Hangul {
       if Choseong::is_conjoining_choseong(ch as u32) {
         if let Some(&(_, jung)) = chars.peek() {
           if Jungseong::is_conjoining_jungseong(jung as u32) {
-            let (jung_start_byte, jung) = chars.next().unwrap();
-            utf16_cursor += jung.len_utf16();
+            let (jung_byte_start, jung) = chars.next().unwrap();
+            utf16_offset += jung.len_utf16();
 
             let mut syllable = String::with_capacity(3);
             syllable.push(ch);
             syllable.push(jung);
-            let mut end_byte = jung_start_byte + jung.len_utf8();
+            let mut byte_end = jung_byte_start + jung.len_utf8();
 
-            if let Some(&(jong_start_byte, jong)) = chars.peek() {
+            if let Some(&(jong_byte_start, jong)) = chars.peek() {
               if Jongseong::is_conjoining_jongseong(jong as u32) {
                 chars.next();
-                utf16_cursor += jong.len_utf16();
+                utf16_offset += jong.len_utf16();
                 syllable.push(jong);
-                end_byte = jong_start_byte + jong.len_utf8();
+                byte_end = jong_byte_start + jong.len_utf8();
               }
             }
 
@@ -161,10 +161,10 @@ impl Hangul {
 
             char_units.push(CharUnit {
               hangul: Some(letter),
-              start_byte,
-              end_byte,
-              start_utf16,
-              end_utf16: utf16_cursor,
+              byte_start,
+              byte_end,
+              utf16_start,
+              utf16_end: utf16_offset,
             });
             continue;
           }
@@ -173,10 +173,10 @@ impl Hangul {
 
       char_units.push(CharUnit {
         hangul: None,
-        start_byte,
-        end_byte: start_byte + ch.len_utf8(),
-        start_utf16,
-        end_utf16: utf16_cursor,
+        byte_start,
+        byte_end: byte_start + ch.len_utf8(),
+        utf16_start,
+        utf16_end: utf16_offset,
       });
     }
 
@@ -280,7 +280,7 @@ impl Hangul {
     let particle = self.josa_particle(pair)?;
     let insertion = self
       .last_hangul_unit()
-      .map(|unit| unit.end_byte)
+      .map(|unit| unit.byte_end)
       .unwrap_or(self.original.len());
 
     let mut result = String::with_capacity(self.original.len() + particle.len());

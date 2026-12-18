@@ -66,8 +66,8 @@ impl HangulCharUnit {
 
 #[napi(js_name = "ChoseongMatch")]
 pub struct ChoseongMatchJs {
-  start: u32,
-  end: u32,
+  unit_start: u32,
+  unit_end: u32,
   byte_start: u32,
   byte_end: u32,
   utf16_start: u32,
@@ -77,13 +77,13 @@ pub struct ChoseongMatchJs {
 #[napi]
 impl ChoseongMatchJs {
   #[napi(getter)]
-  pub fn start(&self) -> u32 {
-    self.start
+  pub fn unit_start(&self) -> u32 {
+    self.unit_start
   }
 
   #[napi(getter)]
-  pub fn end(&self) -> u32 {
-    self.end
+  pub fn unit_end(&self) -> u32 {
+    self.unit_end
   }
 
   #[napi(getter)]
@@ -241,8 +241,8 @@ fn groups_to_js(groups: Vec<Vec<char>>) -> Vec<Vec<String>> {
 
 fn match_to_js(found: hangul::ChoseongMatch) -> ChoseongMatchJs {
   ChoseongMatchJs {
-    start: found.start as u32,
-    end: found.end as u32,
+    unit_start: found.unit_start as u32,
+    unit_end: found.unit_end as u32,
     byte_start: found.byte_start as u32,
     byte_end: found.byte_end as u32,
     utf16_start: found.utf16_start as u32,
@@ -265,7 +265,7 @@ mod tests {
     assert_eq!(hangul.josa_particle("을/를".to_string()).unwrap(), "을");
     assert!(hangul.contains_choseong("ㄱ".to_string()));
     let found = hangul.find_choseong("ㄱA".to_string()).unwrap();
-    assert_eq!(found.end(), 2);
+    assert_eq!((found.unit_start(), found.unit_end()), (0, 2));
     assert_eq!((found.byte_start(), found.byte_end()), (0, 4));
     assert_eq!((found.utf16_start(), found.utf16_end()), (0, 2));
 

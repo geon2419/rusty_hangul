@@ -12,7 +12,7 @@ describe("node bindings", () => {
 		expect(hangul.josa("을/를")).toBe("가A값을!");
 		expect(hangul.josaParticle("을/를")).toBe("을");
 		expect(hangul.containsChoseong("ㄱA")).toBe(true);
-		expect(hangul.findChoseong("ㄱA")?.end).toBe(2);
+		expect(hangul.findChoseong("ㄱA")?.unitEnd).toBe(2);
 		expect(hangul.get(0)?.isHangul).toBe(true);
 		expect(hangul.get(0)?.original).toBe("가");
 		expect(hangul.get(1)?.original).toBe("A");
