@@ -69,7 +69,7 @@ bun run wasm:build
 ```
 
 ```ts
-import { Hangul, assemble } from "node";
+import { Hangul, assemble, toCompatibilityJamo, toConjoiningJamo, toNfc } from "node";
 ```
 
 That import works for other packages in this bun workspace. Outside the workspace, point at `./node` after a local build.
@@ -85,7 +85,7 @@ Adjust the WASM import path to match your app. See [`examples/browser-basic`](./
 ## Rust example
 
 ```rust
-use hangul::{assemble, assemble_with_policy, AssemblePolicy, Hangul};
+use hangul::{assemble, assemble_with_policy, to_compatibility_jamo, to_conjoining_jamo, to_nfc, AssemblePolicy, Hangul};
 
 let text = Hangul::new("안녕하세요");
 assert_eq!(text.disassemble(), "ㅇㅏㄴㄴㅕㅇㅎㅏㅅㅔㅇㅛ");
@@ -124,12 +124,16 @@ assert_eq!(
   assemble_with_policy("ㄱㅏㄱㅅㅏ", AssemblePolicy::PreferCompoundFinal),
   "갃ㅏ"
 );
+
+assert_eq!(to_nfc("\u{1112}\u{1161}\u{11AB}"), "한");
+assert_eq!(to_conjoining_jamo("한"), "\u{1112}\u{1161}\u{11AB}");
+assert_eq!(to_compatibility_jamo("값"), "ㄱㅏㅂㅅ");
 ```
 
 ## Node.js example
 
 ```typescript
-import { Hangul, assemble } from "node";
+import { Hangul, assemble, toCompatibilityJamo, toConjoiningJamo, toNfc } from "node";
 
 const text = new Hangul("안녕하세요");
 console.log(text.disassemble()); // "ㅇㅏㄴㄴㅕㅇㅎㅏㅅㅔㅇㅛ"
@@ -151,6 +155,9 @@ console.log(new Hangul("수박").josa("아/야")); // "수박아"
 console.log(new Hangul("사과").josaParticle("을/를")); // "를"
 
 console.log(assemble("ㄱㅏㅂㅅ")); // "값"
+console.log(toNfc("\u1112\u1161\u11AB")); // "한"
+console.log(toConjoiningJamo("한")); // "한"
+console.log(toCompatibilityJamo("한")); // "ㅎㅏㄴ"
 console.log(assemble("ㄱㅏㄱㅅㅏ", "compound-final")); // "갃ㅏ"
 ```
 
@@ -173,6 +180,9 @@ import init, {
   containsChoseong,
   findChoseong,
   findChoseongAll,
+  toCompatibilityJamo,
+  toConjoiningJamo,
+  toNfc,
 } from "./wasm/pkg/hangul";
 
 await init();
@@ -188,6 +198,8 @@ console.log(josa("사과", "을/를")); // "사과를"
 console.log(josaParticle("사과", "을/를")); // "를"
 console.log(unitAt("가A", 1)); // { original: "A", isHangul: false, ... }
 console.log(assemble("ㄱㅏㅂㅅ")); // "값"
+console.log(toNfc("\u1112\u1161\u11AB")); // "한"
+console.log(toConjoiningJamo("값")); // "값"
 ```
 
 ## Benchmarks

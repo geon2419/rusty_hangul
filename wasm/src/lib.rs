@@ -89,6 +89,21 @@ fn find_choseong_all_vec(text: &str, query: &str) -> Vec<JsChoseongMatch> {
     .collect()
 }
 
+#[wasm_bindgen(js_name = toNfc)]
+pub fn to_nfc(text: &str) -> String {
+  hangul::to_nfc(text)
+}
+
+#[wasm_bindgen(js_name = toConjoiningJamo)]
+pub fn to_conjoining_jamo(text: &str) -> String {
+  hangul::to_conjoining_jamo(text)
+}
+
+#[wasm_bindgen(js_name = toCompatibilityJamo)]
+pub fn to_compatibility_jamo(text: &str) -> String {
+  hangul::to_compatibility_jamo(text)
+}
+
 #[wasm_bindgen(js_name = ChoseongMatch)]
 pub struct JsChoseongMatch {
   #[wasm_bindgen(js_name = unitStart)]
@@ -213,6 +228,9 @@ mod tests {
     assert!(!unit_at("ㄱ", 0).unwrap().is_hangul);
     assert!(unit_at("가A값", 3).is_none());
     assert_eq!(assemble("ㄱㅏㄱㅅㅏ", None).unwrap(), "각사");
+    assert_eq!(to_nfc("\u{1112}\u{1161}\u{11AB}"), "한");
+    assert_eq!(to_conjoining_jamo("한"), "\u{1112}\u{1161}\u{11AB}");
+    assert_eq!(to_compatibility_jamo("값"), "ㄱㅏㅂㅅ");
     assert!(contains_choseong("한글", "ㅎㄱ"));
     let found = find_choseong("한글", "한ㄱ").unwrap();
     assert_eq!((found.unit_start, found.unit_end), (0, 2));
