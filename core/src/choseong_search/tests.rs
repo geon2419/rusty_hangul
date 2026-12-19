@@ -197,6 +197,101 @@ fn test_non_hangul_and_vowel_queries() {
 }
 
 #[test]
+fn test_find_choseong_all_empty_and_single() {
+  let text = Hangul::new("한글날");
+  assert_eq!(text.find_choseong_all("ㅎㄴ"), Vec::new());
+  assert_eq!(text.find_choseong_all(""), Vec::new());
+  assert_eq!(Hangul::new("").find_choseong_all("ㄱ"), Vec::new());
+  assert_eq!(Hangul::new("가").find_choseong_all("ㄱㄱ"), Vec::new());
+
+  assert_eq!(
+    text.find_choseong_all("ㅎㄱ"),
+    vec![match_at(0, 2, 0, "한글".len(), 0, 2)]
+  );
+  assert_eq!(
+    text.find_choseong_all("ㅎㄱ").first().copied(),
+    text.find_choseong("ㅎㄱ")
+  );
+}
+
+#[test]
+fn test_find_choseong_all_multiple_in_order() {
+  let text = Hangul::new("한글 공부 한국어");
+  let matches = text.find_choseong_all("ㅎㄱ");
+  assert_eq!(matches.len(), 2);
+  assert!(matches[0].unit_start < matches[1].unit_start);
+  assert_eq!(
+    &text.original()[matches[0].utf8_code_unit_start..matches[0].utf8_code_unit_end],
+    "한글"
+  );
+  assert_eq!(
+    &text.original()[matches[1].utf8_code_unit_start..matches[1].utf8_code_unit_end],
+    "한국"
+  );
+}
+
+#[test]
+fn test_find_choseong_all_includes_overlaps() {
+  let text = Hangul::new("가가가");
+  let matches = text.find_choseong_all("ㄱㄱ");
+  assert_eq!(
+    matches,
+    vec![
+      match_at(0, 2, 0, "가가".len(), 0, 2),
+      match_at(1, 3, "가".len(), "가가가".len(), 1, 3),
+    ]
+  );
+
+  let single = text.find_choseong_all("ㄱ");
+  assert_eq!(single.len(), 3);
+  assert_eq!(
+    single
+      .iter()
+      .map(|found| found.unit_start)
+      .collect::<Vec<_>>(),
+    vec![0, 1, 2]
+  );
+}
+
+#[test]
+fn test_find_choseong_all_nfd_and_exact_text() {
+  let nfd = Hangul::new("\u{1100}\u{1161}\u{11AB}\u{1100}\u{1161}\u{11AB}");
+  let matches = nfd.find_choseong_all("간");
+  assert_eq!(matches.len(), 2);
+  assert_eq!(matches[0].unit_start, 0);
+  assert_eq!(matches[1].unit_start, 1);
+
+  assert_eq!(
+    Hangul::new("Hello hello").find_choseong_all("hello").len(),
+    1
+  );
+  assert_eq!(
+    Hangul::new("Hello hello").find_choseong_all("ello").len(),
+    2
+  );
+}
+
+#[test]
+fn test_find_choseong_all_first_element_matches_find_choseong() {
+  let samples = [
+    ("한글날 한글", "ㅎㄱ"),
+    ("가가가", "ㄱㄱ"),
+    ("A한글A한글", "ㅎㄱ"),
+    ("🙂 한글 한글", "ㅎㄱ"),
+    ("한글", "ㅎㄴ"),
+    ("", ""),
+  ];
+  for (text, query) in samples {
+    let hangul = Hangul::new(text);
+    assert_eq!(
+      hangul.find_choseong_all(query).first().copied(),
+      hangul.find_choseong(query),
+      "{text:?} / {query:?}"
+    );
+  }
+}
+
+#[test]
 fn test_emoji_unit_and_contains_matches_find() {
   let text = Hangul::new("가🙂나");
   assert_slice("가🙂나", "ㄱ🙂ㄴ", "가🙂나");

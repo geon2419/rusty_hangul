@@ -220,6 +220,31 @@ fn spec_find_choseong(target_units: &[SpecUnit], query_units: &[SpecUnit]) -> Op
   None
 }
 
+fn spec_find_choseong_all(target_units: &[SpecUnit], query_units: &[SpecUnit]) -> Vec<MatchSpans> {
+  if query_units.is_empty() || query_units.len() > target_units.len() {
+    return Vec::new();
+  }
+
+  let query_len = query_units.len();
+  let mut matches = Vec::new();
+  for start in 0..=(target_units.len() - query_len) {
+    if (0..query_len)
+      .all(|offset| spec_unit_matches(&query_units[offset], &target_units[start + offset]))
+    {
+      matches.push(MatchSpans {
+        unit_start: start,
+        unit_end: start + query_len,
+        utf8_code_unit_start: target_units[start].utf8_code_unit_start,
+        utf8_code_unit_end: target_units[start + query_len - 1].utf8_code_unit_end,
+        utf16_code_unit_start: target_units[start].utf16_code_unit_start,
+        utf16_code_unit_end: target_units[start + query_len - 1].utf16_code_unit_end,
+      });
+    }
+  }
+
+  matches
+}
+
 fn actual_find_choseong(target: &Hangul, query: &str) -> Option<MatchSpans> {
   target.find_choseong(query).map(|found| MatchSpans {
     unit_start: found.unit_start,
@@ -229,6 +254,21 @@ fn actual_find_choseong(target: &Hangul, query: &str) -> Option<MatchSpans> {
     utf16_code_unit_start: found.utf16_code_unit_start,
     utf16_code_unit_end: found.utf16_code_unit_end,
   })
+}
+
+fn actual_find_choseong_all(target: &Hangul, query: &str) -> Vec<MatchSpans> {
+  target
+    .find_choseong_all(query)
+    .iter()
+    .map(|found| MatchSpans {
+      unit_start: found.unit_start,
+      unit_end: found.unit_end,
+      utf8_code_unit_start: found.utf8_code_unit_start,
+      utf8_code_unit_end: found.utf8_code_unit_end,
+      utf16_code_unit_start: found.utf16_code_unit_start,
+      utf16_code_unit_end: found.utf16_code_unit_end,
+    })
+    .collect()
 }
 
 fn strings_up_to(alphabet: &[char], max_chars: usize) -> Vec<String> {
@@ -279,6 +319,25 @@ fn exhaustive_bounded_choseong_search_matches_reference_semantics() {
         target.contains_choseong(query_text),
         expected.is_some(),
         "contains_choseong disagrees with the exhaustive match result for target {target_text:?}, query {query_text:?}"
+      );
+
+      let expected_all = spec_find_choseong_all(&target_units, &query_units);
+      let actual_all = actual_find_choseong_all(&target, query_text);
+      assert_eq!(
+        actual_all,
+        expected_all,
+        "find_choseong_all mismatch for target {target_text:?}, query {query_text:?}: implementation returned {actual_all:?}, reference semantics require {expected_all:?}"
+      );
+      assert_eq!(
+        actual_all.first().copied(),
+        actual,
+        "find_choseong_all first element disagrees with find_choseong for target {target_text:?}, query {query_text:?}"
+      );
+      assert!(
+        actual_all
+          .windows(2)
+          .all(|pair| pair[0].unit_start < pair[1].unit_start),
+        "find_choseong_all results are not in ascending unit_start order for target {target_text:?}, query {query_text:?}"
       );
       cases += 1;
     }

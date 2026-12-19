@@ -7,8 +7,8 @@
  *   bun .agents/skills/verify-rusty-hangul/bin/node-api.ts <op> --text <s> [--query q] [--pair pair] [--policy policy]
  *
  * Ops: disassemble | disassemble-groups | get-choseong | josa | josa-particle |
- *      assemble | contains-choseong | find-choseong | has-batchim | length |
- *      unit-at
+ *      assemble | contains-choseong | find-choseong | find-choseong-all |
+ *      has-batchim | length | unit-at
  * Stdout is one JSON object. Diagnostics go to stderr.
  */
 
@@ -23,6 +23,7 @@ type Op =
 	| "assemble"
 	| "contains-choseong"
 	| "find-choseong"
+	| "find-choseong-all"
 	| "has-batchim"
 	| "length"
 	| "unit-at";
@@ -36,6 +37,7 @@ const OPS: readonly Op[] = [
 	"assemble",
 	"contains-choseong",
 	"find-choseong",
+	"find-choseong-all",
 	"has-batchim",
 	"length",
 	"unit-at",
@@ -136,6 +138,21 @@ try {
 							utf16CodeUnitStart: found.utf16CodeUnitStart,
 							utf16CodeUnitEnd: found.utf16CodeUnitEnd,
 						},
+			);
+			break;
+		}
+		case "find-choseong-all": {
+			const matches = new Hangul(requireArg("text")).findChoseongAll(requireArg("query"));
+			printOk(
+				op,
+				matches.map((found) => ({
+					unitStart: found.unitStart,
+					unitEnd: found.unitEnd,
+					utf8CodeUnitStart: found.utf8CodeUnitStart,
+					utf8CodeUnitEnd: found.utf8CodeUnitEnd,
+					utf16CodeUnitStart: found.utf16CodeUnitStart,
+					utf16CodeUnitEnd: found.utf16CodeUnitEnd,
+				})),
 			);
 			break;
 		}

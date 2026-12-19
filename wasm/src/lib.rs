@@ -69,6 +69,26 @@ pub fn find_choseong(text: &str, query: &str) -> Option<JsChoseongMatch> {
   Hangul::new(text).find_choseong(query).map(match_to_js)
 }
 
+/// All matching spans as a JavaScript array of `ChoseongMatch` objects.
+///
+/// Each element owns WASM memory; callers must `free()` every element when done.
+#[wasm_bindgen(js_name = findChoseongAll)]
+pub fn find_choseong_all(text: &str, query: &str) -> Array {
+  let result = Array::new();
+  for found in find_choseong_all_vec(text, query) {
+    result.push(&JsValue::from(found));
+  }
+  result
+}
+
+fn find_choseong_all_vec(text: &str, query: &str) -> Vec<JsChoseongMatch> {
+  Hangul::new(text)
+    .find_choseong_all(query)
+    .into_iter()
+    .map(match_to_js)
+    .collect()
+}
+
 #[wasm_bindgen(js_name = ChoseongMatch)]
 pub struct JsChoseongMatch {
   #[wasm_bindgen(js_name = unitStart)]
@@ -204,6 +224,12 @@ mod tests {
       (found.utf16_code_unit_start, found.utf16_code_unit_end),
       (0, 2)
     );
+
+    let all = find_choseong_all_vec("가가가", "ㄱㄱ");
+    assert_eq!(all.len(), 2);
+    assert_eq!((all[0].unit_start, all[0].unit_end), (0, 2));
+    assert_eq!((all[1].unit_start, all[1].unit_end), (1, 3));
+    assert!(find_choseong_all_vec("가가가", "ㄴ").is_empty());
   }
 
   #[cfg(target_arch = "wasm32")]
@@ -246,5 +272,24 @@ mod tests {
         .as_f64(),
       Some(1.0)
     );
+
+    let matches = find_choseong_all("가가가", "ㄱㄱ");
+    assert_eq!(matches.length(), 2);
+    let first = matches.get(0);
+    assert_eq!(
+      js_sys::Reflect::get(&first, &JsValue::from_str("unitStart"))
+        .unwrap()
+        .as_f64(),
+      Some(0.0)
+    );
+    assert_eq!(
+      js_sys::Reflect::get(&first, &JsValue::from_str("utf16CodeUnitEnd"))
+        .unwrap()
+        .as_f64(),
+      Some(2.0)
+    );
+    assert!(js_sys::Reflect::get(&first, &JsValue::from_str("free"))
+      .unwrap()
+      .is_function());
   }
 }

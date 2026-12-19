@@ -73,5 +73,17 @@
     "args": [
       "ㄴㄹ"
     ]
+  },
+  {
+    "id": "find-choseong-all",
+    "label": "초성 전체 매치 찾기",
+    "api": "findChoseongAll",
+    "scenarios": [
+      "sentence",
+      "paragraph"
+    ],
+    "args": [
+      "ㄴㄹ"
+    ]
   }
 ]

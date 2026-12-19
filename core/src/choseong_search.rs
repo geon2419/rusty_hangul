@@ -20,38 +20,50 @@ pub struct ChoseongMatch {
 
 pub(crate) fn find_choseong(target: &Hangul, query: &str) -> Option<ChoseongMatch> {
   let query = Hangul::new(query);
-  if query.is_empty() || query.len() > target.len() {
-    return None;
-  }
+  let start = match_starts(target, &query).next()?;
+  Some(span_at(target, start, query.len()))
+}
 
+pub(crate) fn find_choseong_all(target: &Hangul, query: &str) -> Vec<ChoseongMatch> {
+  let query = Hangul::new(query);
+  match_starts(target, &query)
+    .map(|start| span_at(target, start, query.len()))
+    .collect()
+}
+
+fn match_starts<'a>(target: &'a Hangul, query: &'a Hangul) -> impl Iterator<Item = usize> + 'a {
   let query_len = query.len();
-  let last_start = target.len() - query_len;
+  let searchable = query_len > 0 && query_len <= target.len();
+  let starts = if searchable {
+    target.len() - query_len + 1
+  } else {
+    0
+  };
 
-  for start in 0..=last_start {
-    let matched = (0..query_len).all(|offset| {
+  (0..starts).filter(move |&start| {
+    (0..query_len).all(|offset| {
       unit_matches(
         query.get(offset).expect("query index in range"),
         target.get(start + offset).expect("target index in range"),
       )
-    });
+    })
+  })
+}
 
-    if matched {
-      let first = target.get(start).expect("match start in range");
-      let last = target
-        .get(start + query_len - 1)
-        .expect("match end in range");
-      return Some(ChoseongMatch {
-        unit_start: start,
-        unit_end: start + query_len,
-        utf8_code_unit_start: first.utf8_code_unit_start(),
-        utf8_code_unit_end: last.utf8_code_unit_end(),
-        utf16_code_unit_start: first.utf16_code_unit_start(),
-        utf16_code_unit_end: last.utf16_code_unit_end(),
-      });
-    }
+fn span_at(target: &Hangul, start: usize, query_len: usize) -> ChoseongMatch {
+  let first = target.get(start).expect("match start in range");
+  let last = target
+    .get(start + query_len - 1)
+    .expect("match end in range");
+
+  ChoseongMatch {
+    unit_start: start,
+    unit_end: start + query_len,
+    utf8_code_unit_start: first.utf8_code_unit_start(),
+    utf8_code_unit_end: last.utf8_code_unit_end(),
+    utf16_code_unit_start: first.utf16_code_unit_start(),
+    utf16_code_unit_end: last.utf16_code_unit_end(),
   }
-
-  None
 }
 
 fn unit_matches(query: HangulUnit<'_>, target: HangulUnit<'_>) -> bool {

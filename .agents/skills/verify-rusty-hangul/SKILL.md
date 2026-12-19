@@ -80,6 +80,7 @@ Fill `#inputText` with Playwright fill/type so React `onChange` fires. Setting `
 .agents/skills/verify-rusty-hangul/bin/control-hangul node assemble --text "ㄱㅏㄱㅅㅏ" --policy compound-final
 .agents/skills/verify-rusty-hangul/bin/control-hangul node contains-choseong --text "한글" --query "ㅎㄱ"
 .agents/skills/verify-rusty-hangul/bin/control-hangul node find-choseong --text "한글" --query "한ㄱ"
+.agents/skills/verify-rusty-hangul/bin/control-hangul node find-choseong-all --text "가가가" --query "ㄱㄱ"
 .agents/skills/verify-rusty-hangul/bin/control-hangul node has-batchim --text "한"
 .agents/skills/verify-rusty-hangul/bin/control-hangul node disassemble-groups --text "가A값!"
 .agents/skills/verify-rusty-hangul/bin/control-hangul node unit-at --text "가A값" --index 0

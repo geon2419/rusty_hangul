@@ -103,6 +103,21 @@ const runners: Record<string, Partial<Record<LaneName, Runner>>> = {
 			return { unitStart, unitEnd };
 		},
 	},
+	"find-choseong-all": {
+		"rusty-hangul/node": (text, arg) =>
+			new Hangul(text)
+				.findChoseongAll(arg)
+				.map((match) => ({ unitStart: match.unitStart, unitEnd: match.unitEnd })),
+		"rusty-hangul/wasm": (text, arg) => {
+			const matches = Array.from(wasm.findChoseongAll(text, arg));
+			const result = matches.map((match) => {
+				const { unitStart, unitEnd } = match;
+				match.free();
+				return { unitStart, unitEnd };
+			});
+			return result;
+		},
+	},
 };
 
 // Criterion group names mirror these labels, which is what merges both harnesses into

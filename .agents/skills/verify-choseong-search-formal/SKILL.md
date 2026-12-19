@@ -9,7 +9,7 @@ allowed-tools:
 
 # Verify choseong search formally
 
-This skill checks one promise of the Rust core: for every bounded target/query pair in the verification domain, `find_choseong` returns exactly the first consecutive run of parsed units allowed by the documented choseong, progressive-syllable-prefix, and exact non-Hangul matching rules, with the correct unit indexes, UTF-8 code unit offsets, and UTF-16 code unit offsets; otherwise it returns `None`, and `contains_choseong` agrees.
+This skill checks one promise of the Rust core: for every bounded target/query pair in the verification domain, `find_choseong` returns exactly the first consecutive run of parsed units allowed by the documented choseong, progressive-syllable-prefix, and exact non-Hangul matching rules, with the correct unit indexes, UTF-8 code unit offsets, and UTF-16 code unit offsets; otherwise it returns `None`, and `contains_choseong` agrees. `find_choseong_all` returns every such run — including overlapping candidates — in ascending `unit_start` order, so its first element is always the `find_choseong` result and an empty result is an empty list.
 
 In plain terms: a break can make Korean text search miss a real match, report a false match, or highlight the wrong UTF-8 or UTF-16 code units in the user's source string. UTF-8 code unit offsets that do not land on the matched units can also panic when callers slice the original string, and UTF-16 code unit offsets that split surrogate pairs break JavaScript-facing consumers.
 
@@ -19,8 +19,8 @@ Run the check before handing off any change that touches one of these files or t
 
 | Covered file | Covered functions or behavior |
 | --- | --- |
-| `core/src/choseong_search.rs` | `find_choseong`, `unit_matches`, `query_choseong`, `is_prefix` |
-| `core/src/hangul.rs` | `Hangul::new`, `parse_char_units`, `get`, `units`, `HangulUnit::utf8_code_unit_start`, `HangulUnit::utf8_code_unit_end`, `HangulUnit::utf16_code_unit_start`, `HangulUnit::utf16_code_unit_end`, `HangulUnit::original` |
+| `core/src/choseong_search.rs` | `find_choseong`, `find_choseong_all`, `match_starts`, `span_at`, `unit_matches`, `query_choseong`, `is_prefix` |
+| `core/src/hangul.rs` | `Hangul::new`, `parse_char_units`, `get`, `units`, `Hangul::find_choseong`, `Hangul::find_choseong_all`, `HangulUnit::utf8_code_unit_start`, `HangulUnit::utf8_code_unit_end`, `HangulUnit::utf16_code_unit_start`, `HangulUnit::utf16_code_unit_end`, `HangulUnit::original` |
 | `core/src/hangul_letter.rs` | `HangulLetter::parse`, `parse_from_char`, `disassembled_chars`, `push_disassembled_chars` |
 | `core/src/choseong.rs` | choseong range checks, conjoining/compatibility mapping, `compatibility_index` |
 | `core/src/jungseong.rs` | jungseong range checks and conjoining/compatibility mapping |
@@ -57,7 +57,7 @@ The harness is `core/tests/formal_choseong_search.rs`. It exhaustively enumerate
 
 That alphabet deliberately includes NFC syllables with and without batchim, a compound batchim syllable, a progressive-prefix syllable, compatibility choseong, conjoining NFD choseong/jungseong/jongseong, ASCII, and a four-byte non-Hangul character. The run checks 1,233,321 target/query pairs.
 
-For every pair the harness runs the real public APIs `Hangul::new`, `find_choseong`, and `contains_choseong`. It compares them with an independent reference implementation in the same test file. The reference parser implements the documented unit grammar: one NFC syllable is one unit; conjoining choseong + jungseong + optional jongseong is one unit; every other character is one unit. The reference matcher implements the documented query rules from `llms.txt`: syllable queries match by compatibility-jamo prefix, a lone choseong matches a syllable's initial, and non-Hangul units match only exactly. The comparison includes `unit_start`, `unit_end`, `utf8_code_unit_start`, `utf8_code_unit_end`, `utf16_code_unit_start`, and `utf16_code_unit_end`, not just existence of a match.
+For every pair the harness runs the real public APIs `Hangul::new`, `find_choseong`, `find_choseong_all`, and `contains_choseong`. It compares them with an independent reference implementation in the same test file. The reference `spec_find_choseong_all` collects every matching window, and the harness also checks that `find_choseong_all`'s first element equals `find_choseong` and that results are in ascending `unit_start` order. The reference parser implements the documented unit grammar: one NFC syllable is one unit; conjoining choseong + jungseong + optional jongseong is one unit; every other character is one unit. The reference matcher implements the documented query rules from `llms.txt`: syllable queries match by compatibility-jamo prefix, a lone choseong matches a syllable's initial, and non-Hangul units match only exactly. The comparison includes `unit_start`, `unit_end`, `utf8_code_unit_start`, `utf8_code_unit_end`, `utf16_code_unit_start`, and `utf16_code_unit_end`, not just existence of a match.
 
 ## Reading a failure
 
@@ -71,7 +71,7 @@ Read the named `MatchSpans` fields as `(unit_start, unit_end, utf8_code_unit_sta
 
 Use this distinction:
 
-- **Real product bug:** the implementation's result contradicts the documented semantics in `llms.txt` under "Choseong search" or the NFD-unit rule near the end of that file. Report the exact target, query, actual `MatchSpans` or `None`, and required `MatchSpans` or `None`. Do not weaken the reference semantics to hide it.
+- **Real product bug:** the implementation's result contradicts the documented semantics in `llms.txt` under "Choseong search" or the NFD-unit rule near the end of that file. Report the exact target, query, actual `MatchSpans`, `Vec<MatchSpans>`, or `None`, and required `MatchSpans`, `Vec<MatchSpans>`, or `None`. Do not weaken the reference semantics to hide it.
 - **Harness compile error:** treat as a broken verification harness or an API change. If the API change was intentional, update the harness call sites and this skill together.
 - **Intentional semantics change:** first confirm the documentation and examples were intentionally changed. Then update the independent reference parser/matcher in `core/tests/formal_choseong_search.rs` to the new documented semantics, not by copying the implementation blindly. Extend the alphabet or bounds if the change adds a new class of input.
 - **Suspicious oracle failure:** if implementation and reference disagree because the reference grammar itself misreads Unicode or the documented rules, fix the reference. Keep the failing output in the commit or handoff notes as evidence of why the oracle changed.
@@ -85,7 +85,7 @@ This is exhaustive bounded verification, not a proof for every possible string. 
 - target strings longer than four characters or query strings longer than two characters,
 - Unicode characters outside the ten-character alphabet,
 - every modern Hangul syllable inside this search harness,
-- josa selection, jamo assembly, benchmark code, Node bindings, WASM bindings, or the browser demo,
+- josa selection, jamo assembly, benchmark code, Node bindings, WASM bindings (`findChoseongAll` array shape and per-element `free()`), or the browser demo,
 - performance or memory usage.
 
 The ordinary Rust tests already include separate exhaustive checks over all modern Hangul syllables for disassembly and assemble round-tripping. Those are useful context but are not this check.

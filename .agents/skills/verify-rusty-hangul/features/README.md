@@ -43,5 +43,5 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Extract choseong](./choseong.md) covers the demo `초성 추출` button, mixed-script preservation, and Node `getChoseong`.
 - [Select josa](./josa.md) covers Node `josa` / `josaParticle` (not in the demo).
 - [Assemble jamo](./assemble.md) covers Node `assemble` and both policies (not in the demo).
-- [Search by choseong](./choseong-search.md) covers Node `containsChoseong` / `findChoseong`, including match source ranges (not in the demo).
+- [Search by choseong](./choseong-search.md) covers Node `containsChoseong` / `findChoseong` / `findChoseongAll`, including match source ranges and overlapping matches (not in the demo).
 - [Inspect Hangul units](./units.md) covers Node `length`, `get` / `HangulCharUnit` source ranges, and `hasBatchim` (not in the demo).

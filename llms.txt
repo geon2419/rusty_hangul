@@ -39,7 +39,7 @@ bun run wasm:build
 | Disassemble to compatibility jamo | `.disassemble()` | `.disassemble()` | `disassemble(s)` |
 | Per-syllable jamo groups | `.disassemble_to_groups()` | `.disassembleToGroups()` | `disassembleToGroups(s)` |
 | Choseong string (non-Hangul kept) | `.get_choseong()` | `.getChoseong()` | `getChoseong(s)` |
-| Choseong / progressive search | `.contains_choseong(q)` / `.find_choseong(q)` | `.containsChoseong(q)` / `.findChoseong(q)` | `containsChoseong(s, q)` / `findChoseong(s, q)` |
+| Choseong / progressive search | `.contains_choseong(q)` / `.find_choseong(q)` / `.find_choseong_all(q)` | `.containsChoseong(q)` / `.findChoseong(q)` / `.findChoseongAll(q)` | `containsChoseong(s, q)` / `findChoseong(s, q)` / `findChoseongAll(s, q)` |
 | Last Hangul syllable has batchim | `.has_batchim()` | `.hasBatchim()` | `hasBatchim(s)` |
 | Append matching josa | `.josa("을/를")` | `.josa("을/를")` | `josa(s, "을/를")` |
 | Particle only | `.josa_particle("을/를")` | `.josaParticle("을/를")` | `josaParticle(s, "을/를")` |
@@ -66,6 +66,8 @@ Selection uses the last Hangul syllable. `으로/로` uses `로` when there is n
 - compatibility choseong (`ㅎㄱ` matches `한글`)
 - a Hangul syllable prefix (`한ㄱ`, `하ㄱ`, `한글` all match `한글`; `값` matches query `가` / `갑` / `값` but not `간`)
 - the same non-Hangul character (`Aㅎㄱ` matches `A한글`)
+
+`find_choseong_all` / `findChoseongAll` returns every match as a list, ordered by ascending `unit_start`. Matches may overlap (`가가가` with query `ㄱㄱ` matches at unit 0 and unit 1); the core never hides candidates, so callers pick a non-overlapping subset if their UI needs one. The first element is always the same span as `find_choseong` / `findChoseong`. WASM `findChoseongAll` returns a JavaScript array whose elements each own WASM memory — call `.free()` on every element when done.
 
 Empty query or query longer than the target → no match. Whitespace in the target must appear in the query (`"한 글"` does not contain `"ㅎㄱ"`). `unitStart`/`unitEnd` (Rust: `unit_start`/`unit_end`) are parsed-unit indexes; `utf8CodeUnitStart`/`utf8CodeUnitEnd` (Rust: `utf8_code_unit_start`/`utf8_code_unit_end`) are UTF-8 code unit offsets into the original string; `utf16CodeUnitStart`/`utf16CodeUnitEnd` (Rust: `utf16_code_unit_start`/`utf16_code_unit_end`) are UTF-16 code unit offsets suitable for JavaScript `string.slice()`.
 

@@ -275,6 +275,14 @@ impl Hangul {
     crate::choseong_search::find_choseong(self, query)
   }
 
+  /// Every span matching a choseong or progressive syllable prefix query.
+  ///
+  /// Matches may overlap; all candidates are returned in ascending `unit_start` order.
+  /// The first element is always the same span as [`Hangul::find_choseong`].
+  pub fn find_choseong_all(&self, query: &str) -> Vec<crate::ChoseongMatch> {
+    crate::choseong_search::find_choseong_all(self, query)
+  }
+
   /// Source text with the matching josa inserted after the last Hangul syllable.
   pub fn josa(&self, pair: &str) -> Result<String, JosaError> {
     let particle = self.josa_particle(pair)?;
