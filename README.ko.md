@@ -102,6 +102,7 @@ assert_eq!(
 assert_eq!(text.get_choseong(), "ㅇㄴㅎㅅㅇ");
 assert!(text.contains_choseong("ㅇㄴㅎ"));
 assert_eq!(text.find_choseong("ㅎㅅ").unwrap().unit_start, 2);
+assert_eq!(text.find_choseong_all("ㅇ").len(), 2);
 assert_eq!(text.len(), 5);
 assert!(text.get(0).unwrap().is_hangul());
 
@@ -137,6 +138,7 @@ console.log(text.disassembleToGroups());
 console.log(text.getChoseong()); // "ㅇㄴㅎㅅㅇ"
 console.log(text.containsChoseong("ㅇㄴㅎ")); // true
 console.log(text.findChoseong("ㅎㅅ")); // { unitStart: 2, unitEnd: 4, utf8CodeUnitStart, utf8CodeUnitEnd, utf16CodeUnitStart, utf16CodeUnitEnd }
+console.log(text.findChoseongAll("ㅇ").length); // 2
 console.log(text.length); // 5
 console.log(text.get(0)); // { original: "안", isHangul: true, ..., utf8CodeUnitStart: 0, utf8CodeUnitEnd: 3, utf16CodeUnitStart: 0, utf16CodeUnitEnd: 1 }
 
@@ -170,6 +172,7 @@ import init, {
   unitAt,
   containsChoseong,
   findChoseong,
+  findChoseongAll,
 } from "./wasm/pkg/hangul";
 
 await init();
@@ -179,6 +182,7 @@ console.log(disassembleToGroups("값")); // [["ㄱ", "ㅏ", "ㅂ", "ㅅ"]]
 console.log(getChoseong("Hello 안녕!")); // "Hello ㅇㄴ!"
 console.log(containsChoseong("한글", "ㅎㄱ")); // true
 console.log(findChoseong("한글", "한ㄱ")); // { unitStart: 0, unitEnd: 2, ... }
+console.log(findChoseongAll("한글 한글", "ㅎㄱ").length); // 2 — free() each element when done
 console.log(hasBatchim("한")); // true
 console.log(josa("사과", "을/를")); // "사과를"
 console.log(josaParticle("사과", "을/를")); // "를"
@@ -232,6 +236,7 @@ Rust, Node.js, WebAssembly, es-hangul 네 가지 구현이 [`benchmark/fixtures`
 | 자모 조합 | `assemble` |
 | 초성 포함 확인 | `containsChoseong("ㄷㅎ")` |
 | 초성 위치 찾기 | `findChoseong("ㄴㄹ")` |
+| 초성 전체 매치 찾기 | `findChoseongAll("ㄴㄹ")` |
 
 </details>
 

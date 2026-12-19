@@ -177,6 +177,16 @@ impl Hangul {
   pub fn find_choseong(&self, query: String) -> Option<ChoseongMatchJs> {
     self.hangul.find_choseong(&query).map(match_to_js)
   }
+
+  #[napi]
+  pub fn find_choseong_all(&self, query: String) -> Vec<ChoseongMatchJs> {
+    self
+      .hangul
+      .find_choseong_all(&query)
+      .into_iter()
+      .map(match_to_js)
+      .collect()
+  }
 }
 
 #[napi(string_enum = "kebab-case")]
@@ -274,6 +284,13 @@ mod tests {
       (found.utf16_code_unit_start(), found.utf16_code_unit_end()),
       (0, 2)
     );
+
+    let repeated = Hangul::new("가가가".to_string());
+    let all = repeated.find_choseong_all("ㄱㄱ".to_string());
+    assert_eq!(all.len(), 2);
+    assert_eq!((all[0].unit_start(), all[0].unit_end()), (0, 2));
+    assert_eq!((all[1].unit_start(), all[1].unit_end()), (1, 3));
+    assert!(repeated.find_choseong_all("ㄴ".to_string()).is_empty());
 
     let first = hangul.get(0).unwrap();
     assert!(first.is_hangul());

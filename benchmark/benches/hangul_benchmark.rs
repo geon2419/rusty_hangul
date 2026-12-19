@@ -73,6 +73,9 @@ fn run_workload(workload: &Workload, text: &str) {
           .map(|matched| (matched.unit_start, matched.unit_end)),
       );
     }
+    "find-choseong-all" => {
+      black_box(hangul.find_choseong_all(arg).len());
+    }
     other => panic!("fixtures/workloads.json contains an unknown workload id: {other}"),
   }
 }

@@ -9,6 +9,7 @@ Choseong search finds a consecutive run of units whose choseong (or progressive 
 - `search-miss` returns no match for an absent run or a whitespace skip (`한 글` vs `ㅎㄱ`).
 - `search-find` returns `unitStart`/`unitEnd` and UTF-8/UTF-16 code unit source ranges for a hit.
 - `search-non-bmp-range` keeps UTF-16 code unit ranges aligned with JavaScript string indexes when a non-BMP character precedes or joins the hit.
+- `search-all` returns every match in ascending `unitStart` order, including overlapping hits; its first element equals `findChoseong`.
 
 ## How to get to it (user POV)
 
@@ -26,6 +27,7 @@ Preconditions:
 - **Find offsets.** Run `control-hangul node find-choseong --text "안녕하세요" --query "ㅎㅅ"`. Exit `0`; `result.unitStart` is `2`, `result.unitEnd` is `4`, `utf8CodeUnitStart`/`utf8CodeUnitEnd` are `6`/`12`, and `utf16CodeUnitStart`/`utf16CodeUnitEnd` are `2`/`4`.
 - **Non-BMP range.** Run `control-hangul node find-choseong --text "🙂 한글" --query "ㅎㄱ"`. Exit `0`; `result.unitStart` is `2`, `result.unitEnd` is `4`, `utf8CodeUnitStart`/`utf8CodeUnitEnd` are `5`/`11`, and `utf16CodeUnitStart`/`utf16CodeUnitEnd` are `3`/`5`. Those UTF-16 values slice the hit with `"🙂 한글".slice(3, 5) === "한글"`. Run `control-hangul node find-choseong --text "🙂가" --query "🙂ㄱ"` too; the joined hit is UTF-8 code units `0`/`7` and UTF-16 code units `0`/`3`.
 - **NFD whole-unit range.** Run `control-hangul node find-choseong --text "한" --query "하"`. Exit `0`; the progressive hit covers the whole NFD cluster (`utf8CodeUnitStart`/`utf8CodeUnitEnd` `0`/`9`, `utf16CodeUnitStart`/`utf16CodeUnitEnd` `0`/`3`), not just the leading jamo.
+- **All matches.** Run `control-hangul node find-choseong-all --text "한글 공부 한국어" --query "ㅎㄱ"`. Exit `0`; `result` is a two-element array whose `unitStart` values are `0` and `6`, ordered ascending. Run `control-hangul node find-choseong-all --text "가가가" --query "ㄱㄱ"`; `result` has two overlapping hits at `unitStart` `0` and `1`. A miss (`--query "ㄱㅎ"`) returns `[]`.
 - **Empty query.** Run `control-hangul node find-choseong --text "한글" --query ""`. Exit `0`, `result` is `null`.
 - **Proof.** Save commands and JSON to `artifacts/choseong-search/node-transcript.txt`. The transcript must include a `true` hit, a `false` miss, and `find-choseong` objects with `unitStart`/`unitEnd`, `utf8CodeUnitStart`/`utf8CodeUnitEnd`, and `utf16CodeUnitStart`/`utf16CodeUnitEnd`, including the non-BMP case.
 

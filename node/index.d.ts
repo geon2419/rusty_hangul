@@ -31,6 +31,7 @@ export declare class Hangul {
   josaParticle(pair: string): string
   containsChoseong(query: string): boolean
   findChoseong(query: string): ChoseongMatch | null
+  findChoseongAll(query: string): Array<ChoseongMatch>
 }
 
 export declare class HangulCharUnit {
