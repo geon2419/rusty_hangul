@@ -11,7 +11,7 @@ type ContractCase = {
 	args?: unknown[];
 	policy?: string;
 	expect?: unknown;
-	shape?: "unit" | "match" | "groups";
+	shape?: "unit" | "match" | "matches" | "groups";
 	expectError?: boolean;
 };
 
@@ -56,12 +56,19 @@ function normalizeMatch(value: unknown): unknown {
 	return normalized;
 }
 
+function normalizeMatches(value: unknown): unknown {
+	const matches = Array.from(value as ArrayLike<unknown>);
+	return matches.map((match) => normalizeMatch(match));
+}
+
 function normalizeResult(testCase: ContractCase, value: unknown): unknown {
 	switch (testCase.shape) {
 		case "unit":
 			return normalizeUnit(value);
 		case "match":
 			return normalizeMatch(value);
+		case "matches":
+			return normalizeMatches(value);
 		case "groups":
 			return JSON.parse(JSON.stringify(value));
 		default:
@@ -98,6 +105,11 @@ function callNode(testCase: ContractCase): unknown {
 				testCase,
 				hangul.findChoseong(args[0] as string),
 			);
+		case "findChoseongAll":
+			return normalizeResult(
+				testCase,
+				hangul.findChoseongAll(args[0] as string),
+			);
 		default:
 			throw new Error(`unknown node op: ${op}`);
 	}
@@ -130,6 +142,11 @@ function callWasm(testCase: ContractCase): unknown {
 			return normalizeResult(
 				testCase,
 				wasmApi.findChoseong(text, args[0] as string),
+			);
+		case "findChoseongAll":
+			return normalizeResult(
+				testCase,
+				wasmApi.findChoseongAll(text, args[0] as string),
 			);
 		default:
 			throw new Error(`unknown wasm op: ${op}`);

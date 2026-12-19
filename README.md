@@ -102,6 +102,7 @@ assert_eq!(
 assert_eq!(text.get_choseong(), "ㅇㄴㅎㅅㅇ");
 assert!(text.contains_choseong("ㅇㄴㅎ"));
 assert_eq!(text.find_choseong("ㅎㅅ").unwrap().unit_start, 2);
+assert_eq!(text.find_choseong_all("ㅇ").len(), 2);
 assert_eq!(text.len(), 5);
 assert!(text.get(0).unwrap().is_hangul());
 
@@ -137,6 +138,7 @@ console.log(text.disassembleToGroups());
 console.log(text.getChoseong()); // "ㅇㄴㅎㅅㅇ"
 console.log(text.containsChoseong("ㅇㄴㅎ")); // true
 console.log(text.findChoseong("ㅎㅅ")); // { unitStart: 2, unitEnd: 4, utf8CodeUnitStart, utf8CodeUnitEnd, utf16CodeUnitStart, utf16CodeUnitEnd }
+console.log(text.findChoseongAll("ㅇ").length); // 2
 console.log(text.length); // 5
 console.log(text.get(0)); // { original: "안", isHangul: true, ..., utf8CodeUnitStart: 0, utf8CodeUnitEnd: 3, utf16CodeUnitStart: 0, utf16CodeUnitEnd: 1 }
 
@@ -170,6 +172,7 @@ import init, {
   unitAt,
   containsChoseong,
   findChoseong,
+  findChoseongAll,
 } from "./wasm/pkg/hangul";
 
 await init();
@@ -179,6 +182,7 @@ console.log(disassembleToGroups("값")); // [["ㄱ", "ㅏ", "ㅂ", "ㅅ"]]
 console.log(getChoseong("Hello 안녕!")); // "Hello ㅇㄴ!"
 console.log(containsChoseong("한글", "ㅎㄱ")); // true
 console.log(findChoseong("한글", "한ㄱ")); // { unitStart: 0, unitEnd: 2, ... }
+console.log(findChoseongAll("한글 한글", "ㅎㄱ").length); // 2 — free() each element when done
 console.log(hasBatchim("한")); // true
 console.log(josa("사과", "을/를")); // "사과를"
 console.log(josaParticle("사과", "을/를")); // "를"
@@ -202,23 +206,26 @@ Benchmark names read `작업 · 입력` (what it does · what it runs on). Mean 
 
 | Benchmark | core | node | wasm | es-hangul |
 | --- | ---: | ---: | ---: | ---: |
-| 글자 분해 + 초성 추출 · 이름 (3자) | 3.50M | 983.1K | 1.03M | 1.31M |
-| 글자 분해 + 초성 추출 · 문장 (42자) | 797.4K | 287.7K | 265.3K | 146.5K |
-| 글자 분해 + 초성 추출 · 문단 (176자, 4줄) | 228.8K | 67.4K | 66.3K | 28.3K |
-| 글자 분해 + 초성 추출 · 긴 문단 (407자, 9줄) | 98.1K | 37.6K | 30.1K | 13.3K |
-| 글자 분해 + 초성 추출 · 한영·숫자 혼합 (41자) | 1.93M | 374.6K | 555.8K | 296.0K |
-| 글자 분해 + 초성 추출 · 자모로 풀린 텍스트 (14자) | 1.59M | 683.3K | 624.6K | 689.6K |
-| 초성·중성·종성 분해 · 이름 (3자) | 5.28M | 644.7K | 628.1K | 2.38M |
-| 초성·중성·종성 분해 · 문장 (42자) | 648.6K | 79.7K | 70.6K | 590.8K |
-| 초성·중성·종성 분해 · 문단 (176자, 4줄) | 160.3K | 19.8K | 17.5K | 144.5K |
-| 받침 확인 · 이름 (3자) | 23.01M | 1.83M | 5.82M | 24.77M |
-| 받침 확인 · 문장 (42자) | 6.59M | 990.2K | 2.08M | 27.23M |
-| 조사 선택 (을/를) · 이름 (3자) | 15.39M | 1.75M | 2.31M | 9.53M |
-| 자모 조합 · 자모 입력 (5자) | 8.62M | 4.51M | 3.52M | 251.2K |
-| 초성 포함 확인 · 문장 (42자) | 4.38M | 1.10M | 1.60M | - |
-| 초성 포함 확인 · 문단 (176자, 4줄) | 1.64M | 549.1K | 597.1K | - |
-| 초성 위치 찾기 · 문장 (42자) | 4.39M | 855.8K | 1.33M | - |
-| 초성 위치 찾기 · 문단 (176자, 4줄) | 1.66M | 492.8K | 540.5K | - |
+| 글자 분해 + 초성 추출 · 이름 (3자) | 2.72M | 687.4K | 952.8K | 1.42M |
+| 글자 분해 + 초성 추출 · 문장 (42자) | 377.7K | 228.9K | 252.7K | 150.8K |
+| 글자 분해 + 초성 추출 · 문단 (176자, 4줄) | 140.1K | 58.0K | 74.8K | 36.9K |
+| 글자 분해 + 초성 추출 · 긴 문단 (407자, 9줄) | 67.6K | 35.1K | 32.8K | 15.7K |
+| 글자 분해 + 초성 추출 · 한영·숫자 혼합 (41자) | 616.0K | 427.0K | 537.0K | 309.9K |
+| 글자 분해 + 초성 추출 · 자모로 풀린 텍스트 (14자) | 1.34M | 477.9K | 659.6K | 726.6K |
+| 초성·중성·종성 분해 · 이름 (3자) | 3.98M | 432.4K | 580.5K | 6.08M |
+| 초성·중성·종성 분해 · 문장 (42자) | 296.6K | 72.6K | 70.7K | 598.8K |
+| 초성·중성·종성 분해 · 문단 (176자, 4줄) | 85.2K | 17.3K | 16.9K | 144.1K |
+| 받침 확인 · 이름 (3자) | 18.72M | 1.26M | 5.64M | 29.85M |
+| 받침 확인 · 문장 (42자) | 834.0K | 677.3K | 1.77M | 32.38M |
+| 조사 선택 (을/를) · 이름 (3자) | 13.35M | 878.9K | 2.41M | 12.51M |
+| 자모 조합 · 자모 입력 (5자) | 7.09M | 4.66M | 3.00M | 228.1K |
+| 초성 포함 확인 · 문장 (42자) | 679.2K | 386.4K | 1.31M | - |
+| 초성 포함 확인 · 문단 (176자, 4줄) | 439.0K | 283.2K | 484.1K | - |
+| 초성 위치 찾기 · 문장 (42자) | 739.5K | 141.9K | 1.13M | - |
+| 초성 위치 찾기 · 문단 (176자, 4줄) | 331.9K | 235.6K | 460.3K | - |
+| 초성 전체 매치 찾기 · 문장 (42자) | 638.1K | 397.9K | 700.7K | - |
+| 초성 전체 매치 찾기 · 문단 (176자, 4줄) | 324.4K | 206.8K | 301.3K | - |
+
 
 <details>
 <summary>Benchmark → API</summary>
@@ -232,12 +239,13 @@ Benchmark names read `작업 · 입력` (what it does · what it runs on). Mean 
 | 자모 조합 | `assemble` |
 | 초성 포함 확인 | `containsChoseong("ㄷㅎ")` |
 | 초성 위치 찾기 | `findChoseong("ㄴㄹ")` |
+| 초성 전체 매치 찾기 | `findChoseongAll("ㄴㄹ")` |
 
 </details>
 
 - es-hangul wins on very short inputs because it never crosses the FFI boundary; the gap reverses as input grows.
 - The WebAssembly lane copies strings in and out of linear memory, so it trails the Node.js lane on long inputs even though both wrap the same Rust core.
-- es-hangul has no choseong search, so 초성 포함 확인 and 초성 위치 찾기 compare only the Rust lanes.
+- es-hangul has no choseong search, so 초성 포함 확인, 초성 위치 찾기, and 초성 전체 매치 찾기 compare only the Rust lanes.
 - Each row times the whole call, including the wrapper the bindings create around the input.
 
 The `benchmark` GitHub Actions workflow runs the report on manual dispatch only and uploads `benchmark-report.json` as an artifact.

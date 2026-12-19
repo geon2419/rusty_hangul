@@ -15,6 +15,7 @@
       "disassemble",
       "disassembleToGroups",
       "findChoseong",
+      "findChoseongAll",
       "getChoseong",
       "hangulLen",
       "hasBatchim",
@@ -23,9 +24,29 @@
       "unitAt"
     ]
   },
-  "policies": ["next-syllable", "compound-final"],
-  "unitFields": ["original", "isHangul", "choseong", "jungseong", "jongseong", "utf8CodeUnitStart", "utf8CodeUnitEnd", "utf16CodeUnitStart", "utf16CodeUnitEnd"],
-  "matchFields": ["unitStart", "unitEnd", "utf8CodeUnitStart", "utf8CodeUnitEnd", "utf16CodeUnitStart", "utf16CodeUnitEnd"],
+  "policies": [
+    "next-syllable",
+    "compound-final"
+  ],
+  "unitFields": [
+    "original",
+    "isHangul",
+    "choseong",
+    "jungseong",
+    "jongseong",
+    "utf8CodeUnitStart",
+    "utf8CodeUnitEnd",
+    "utf16CodeUnitStart",
+    "utf16CodeUnitEnd"
+  ],
+  "matchFields": [
+    "unitStart",
+    "unitEnd",
+    "utf8CodeUnitStart",
+    "utf8CodeUnitEnd",
+    "utf16CodeUnitStart",
+    "utf16CodeUnitEnd"
+  ],
   "cases": [
     {
       "id": "disassemble-hangul",
@@ -44,7 +65,24 @@
       "op": "disassembleToGroups",
       "text": "가A값!",
       "shape": "groups",
-      "expect": [["ㄱ", "ㅏ"], ["A"], ["ㄱ", "ㅏ", "ㅂ", "ㅅ"], ["!"]]
+      "expect": [
+        [
+          "ㄱ",
+          "ㅏ"
+        ],
+        [
+          "A"
+        ],
+        [
+          "ㄱ",
+          "ㅏ",
+          "ㅂ",
+          "ㅅ"
+        ],
+        [
+          "!"
+        ]
+      ]
     },
     {
       "id": "get-choseong",
@@ -74,7 +112,9 @@
       "id": "unit-hangul",
       "op": "unitAt",
       "text": "가A값!",
-      "args": [0],
+      "args": [
+        0
+      ],
       "shape": "unit",
       "expect": {
         "original": "가",
@@ -92,7 +132,9 @@
       "id": "unit-non-hangul",
       "op": "unitAt",
       "text": "가A값!",
-      "args": [1],
+      "args": [
+        1
+      ],
       "shape": "unit",
       "expect": {
         "original": "A",
@@ -110,7 +152,9 @@
       "id": "unit-out-of-range",
       "op": "unitAt",
       "text": "가A값!",
-      "args": [4],
+      "args": [
+        4
+      ],
       "shape": "unit",
       "expect": null
     },
@@ -118,7 +162,9 @@
       "id": "unit-nfd",
       "op": "unitAt",
       "text": "간",
-      "args": [0],
+      "args": [
+        0
+      ],
       "shape": "unit",
       "expect": {
         "original": "간",
@@ -136,7 +182,9 @@
       "id": "unit-non-bmp",
       "op": "unitAt",
       "text": "🙂가",
-      "args": [0],
+      "args": [
+        0
+      ],
       "shape": "unit",
       "expect": {
         "original": "🙂",
@@ -154,45 +202,162 @@
       "id": "josa",
       "op": "josa",
       "text": "값!",
-      "args": ["을/를"],
+      "args": [
+        "을/를"
+      ],
       "expect": "값을!"
     },
     {
       "id": "josa-particle",
       "op": "josaParticle",
       "text": "사과",
-      "args": ["을/를"],
+      "args": [
+        "을/를"
+      ],
       "expect": "를"
     },
     {
       "id": "contains-choseong-true",
       "op": "containsChoseong",
       "text": "한글",
-      "args": ["ㅎㄱ"],
+      "args": [
+        "ㅎㄱ"
+      ],
       "expect": true
     },
     {
       "id": "contains-choseong-false",
       "op": "containsChoseong",
       "text": "한글",
-      "args": ["ㄱㅎ"],
+      "args": [
+        "ㄱㅎ"
+      ],
       "expect": false
     },
     {
       "id": "find-choseong",
       "op": "findChoseong",
       "text": "한글",
-      "args": ["한ㄱ"],
+      "args": [
+        "한ㄱ"
+      ],
       "shape": "match",
-      "expect": { "unitStart": 0, "unitEnd": 2, "utf8CodeUnitStart": 0, "utf8CodeUnitEnd": 6, "utf16CodeUnitStart": 0, "utf16CodeUnitEnd": 2 }
+      "expect": {
+        "unitStart": 0,
+        "unitEnd": 2,
+        "utf8CodeUnitStart": 0,
+        "utf8CodeUnitEnd": 6,
+        "utf16CodeUnitStart": 0,
+        "utf16CodeUnitEnd": 2
+      }
     },
     {
       "id": "find-choseong-non-bmp-prefix",
       "op": "findChoseong",
       "text": "🙂 한글",
-      "args": ["ㅎㄱ"],
+      "args": [
+        "ㅎㄱ"
+      ],
       "shape": "match",
-      "expect": { "unitStart": 2, "unitEnd": 4, "utf8CodeUnitStart": 5, "utf8CodeUnitEnd": 11, "utf16CodeUnitStart": 3, "utf16CodeUnitEnd": 5 }
+      "expect": {
+        "unitStart": 2,
+        "unitEnd": 4,
+        "utf8CodeUnitStart": 5,
+        "utf8CodeUnitEnd": 11,
+        "utf16CodeUnitStart": 3,
+        "utf16CodeUnitEnd": 5
+      }
+    },
+    {
+      "id": "find-choseong-all-multiple",
+      "op": "findChoseongAll",
+      "text": "한글 공부 한국어",
+      "args": [
+        "ㅎㄱ"
+      ],
+      "shape": "matches",
+      "expect": [
+        {
+          "unitStart": 0,
+          "unitEnd": 2,
+          "utf8CodeUnitStart": 0,
+          "utf8CodeUnitEnd": 6,
+          "utf16CodeUnitStart": 0,
+          "utf16CodeUnitEnd": 2
+        },
+        {
+          "unitStart": 6,
+          "unitEnd": 8,
+          "utf8CodeUnitStart": 14,
+          "utf8CodeUnitEnd": 20,
+          "utf16CodeUnitStart": 6,
+          "utf16CodeUnitEnd": 8
+        }
+      ]
+    },
+    {
+      "id": "find-choseong-all-overlapping",
+      "op": "findChoseongAll",
+      "text": "가가가",
+      "args": [
+        "ㄱㄱ"
+      ],
+      "shape": "matches",
+      "expect": [
+        {
+          "unitStart": 0,
+          "unitEnd": 2,
+          "utf8CodeUnitStart": 0,
+          "utf8CodeUnitEnd": 6,
+          "utf16CodeUnitStart": 0,
+          "utf16CodeUnitEnd": 2
+        },
+        {
+          "unitStart": 1,
+          "unitEnd": 3,
+          "utf8CodeUnitStart": 3,
+          "utf8CodeUnitEnd": 9,
+          "utf16CodeUnitStart": 1,
+          "utf16CodeUnitEnd": 3
+        }
+      ]
+    },
+    {
+      "id": "find-choseong-all-none",
+      "op": "findChoseongAll",
+      "text": "한글",
+      "args": [
+        "ㄱㅎ"
+      ],
+      "shape": "matches",
+      "expect": []
+    },
+    {
+      "id": "find-choseong-all-non-bmp-prefix",
+      "op": "findChoseongAll",
+      "text": "🙂 한글 한글",
+      "args": [
+        "ㅎㄱ"
+      ],
+      "shape": "matches",
+      "expect": [
+        {
+          "unitStart": 2,
+          "unitEnd": 4,
+          "utf8CodeUnitStart": 5,
+          "utf8CodeUnitEnd": 11,
+          "utf16CodeUnitStart": 3,
+          "utf16CodeUnitEnd": 5
+        },
+        {
+          "unitStart": 5,
+          "unitEnd": 7,
+          "utf8CodeUnitStart": 12,
+          "utf8CodeUnitEnd": 18,
+          "utf16CodeUnitStart": 6,
+          "utf16CodeUnitEnd": 8
+        }
+      ]
     },
     {
       "id": "assemble-basic",
@@ -233,7 +398,9 @@
       "id": "josa-invalid-pair",
       "op": "josa",
       "text": "사과",
-      "args": ["을"],
+      "args": [
+        "을"
+      ],
       "expectError": true
     }
   ]
