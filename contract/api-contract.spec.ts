@@ -79,6 +79,9 @@ function normalizeResult(testCase: ContractCase, value: unknown): unknown {
 function callNode(testCase: ContractCase): unknown {
 	const { op, text, args = [], policy } = testCase;
 	if (op === "assemble") return (nodeApi.assemble as any)(text, policy);
+	if (op === "toNfc") return nodeApi.toNfc(text);
+	if (op === "toConjoiningJamo") return nodeApi.toConjoiningJamo(text);
+	if (op === "toCompatibilityJamo") return nodeApi.toCompatibilityJamo(text);
 
 	const hangul = new nodeApi.Hangul(text);
 	switch (op) {
@@ -118,6 +121,9 @@ function callNode(testCase: ContractCase): unknown {
 function callWasm(testCase: ContractCase): unknown {
 	const { op, text, args = [], policy } = testCase;
 	if (op === "assemble") return (wasmApi.assemble as any)(text, policy);
+	if (op === "toNfc") return wasmApi.toNfc(text);
+	if (op === "toConjoiningJamo") return wasmApi.toConjoiningJamo(text);
+	if (op === "toCompatibilityJamo") return wasmApi.toCompatibilityJamo(text);
 
 	switch (op) {
 		case "length":

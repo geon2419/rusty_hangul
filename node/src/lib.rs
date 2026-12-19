@@ -207,6 +207,21 @@ pub fn assemble(text: String, policy: Option<AssemblePolicy>) -> napi::Result<St
   Ok(hangul::assemble_with_policy(&text, policy))
 }
 
+#[napi(js_name = "toNfc")]
+pub fn to_nfc(text: String) -> String {
+  hangul::to_nfc(&text)
+}
+
+#[napi(js_name = "toConjoiningJamo")]
+pub fn to_conjoining_jamo(text: String) -> String {
+  hangul::to_conjoining_jamo(&text)
+}
+
+#[napi(js_name = "toCompatibilityJamo")]
+pub fn to_compatibility_jamo(text: String) -> String {
+  hangul::to_compatibility_jamo(&text)
+}
+
 fn unit_to_js(unit: hangul::HangulUnit<'_>) -> HangulCharUnit {
   let utf8_code_unit_start = unit.utf8_code_unit_start() as u32;
   let utf8_code_unit_end = unit.utf8_code_unit_end() as u32;
@@ -350,5 +365,12 @@ mod tests {
     assert!(Hangul::new("사과".to_string())
       .josa("을".to_string())
       .is_err());
+
+    assert_eq!(to_nfc("\u{1112}\u{1161}\u{11AB}".to_string()), "한");
+    assert_eq!(
+      to_conjoining_jamo("한".to_string()),
+      "\u{1112}\u{1161}\u{11AB}"
+    );
+    assert_eq!(to_compatibility_jamo("값".to_string()), "ㄱㅏㅂㅅ");
   }
 }

@@ -49,3 +49,9 @@ export declare class HangulCharUnit {
 export declare function assemble(text: string, policy?: AssemblePolicy | undefined | null): string
 
 export type AssemblePolicy = 'next-syllable' | 'compound-final'
+
+export declare function toCompatibilityJamo(text: string): string
+
+export declare function toConjoiningJamo(text: string): string
+
+export declare function toNfc(text: string): string

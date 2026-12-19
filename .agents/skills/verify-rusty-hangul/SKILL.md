@@ -2,8 +2,8 @@
 name: verify-rusty-hangul
 description: >-
   Launch and drive rusty_hangul's browser WASM demo and published Node addon
-  to prove Hangul disassemble, choseong, josa, assemble, choseong-search, and
-  unit-inspection behavior. Use when verifying rusty_hangul, rusty hangul, the
+  to prove Hangul disassemble, choseong, josa, assemble, choseong-search,
+  jamo transform, and unit-inspection behavior. Use when verifying rusty_hangul, rusty hangul, the
   hangul WASM
   demo, examples/browser-basic, or when asked to prove a Hangul string-processing
   feature against the real app rather than unit tests.

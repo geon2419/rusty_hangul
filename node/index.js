@@ -841,3 +841,6 @@ module.exports.Hangul = nativeBinding.Hangul
 module.exports.HangulCharUnit = nativeBinding.HangulCharUnit
 module.exports.assemble = nativeBinding.assemble
 module.exports.AssemblePolicy = nativeBinding.AssemblePolicy
+module.exports.toCompatibilityJamo = nativeBinding.toCompatibilityJamo
+module.exports.toConjoiningJamo = nativeBinding.toConjoiningJamo
+module.exports.toNfc = nativeBinding.toNfc

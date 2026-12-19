@@ -25,7 +25,7 @@ This directory is the maintained source for verifying rusty_hangul's user-facing
 - Browser proof: before+after screenshots with heading `한글 WASM 데모` visible, an ARIA snapshot, and `result.txt`.
 - Node proof: command, JSON stdout, stderr, exit code.
 - Record the feature ID and entry point with every artifact.
-- The demo does not expose josa, assemble, or choseong search. Those files list Node as the user entry point. Do not report them verified via the browser.
+- The demo does not expose josa, assemble, choseong search, or the transform functions. Those files list Node as the user entry point. Do not report them verified via the browser.
 - Do not report a skipped entry point as verified through a different path.
 
 ## Feature entry contract
@@ -45,3 +45,4 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Assemble jamo](./assemble.md) covers Node `assemble` and both policies (not in the demo).
 - [Search by choseong](./choseong-search.md) covers Node `containsChoseong` / `findChoseong` / `findChoseongAll`, including match source ranges and overlapping matches (not in the demo).
 - [Inspect Hangul units](./units.md) covers Node `length`, `get` / `HangulCharUnit` source ranges, and `hasBatchim` (not in the demo).
+- [Normalize and convert jamo](./transform.md) covers Node `toNfc` / `toConjoiningJamo` / `toCompatibilityJamo` (not in the demo).
