@@ -13,7 +13,7 @@ Choseong search finds a consecutive run of units whose choseong (or progressive 
 
 ## How to get to it (user POV)
 
-- From application code: `new Hangul(text).containsChoseong(query)` / `.findChoseong(query)` (Node); WASM `containsChoseong` / `findChoseong` after `init`. There is no demo search field.
+- From application code: `new Hangul(text).containsChoseong(query)` / `.findChoseong(query)` / `.findChoseongAll(query)` (Node); WASM `containsChoseong` / `findChoseong` / `findChoseongAll` after `init`. There is no demo search field.
 
 ## Driving it with control-hangul
 
@@ -36,4 +36,5 @@ Preconditions:
 - `unitStart` / `unitEnd` are parsed-unit indexes. `utf8CodeUnitStart` / `utf8CodeUnitEnd` are UTF-8 code unit offsets into the original string. `utf16CodeUnitStart` / `utf16CodeUnitEnd` are UTF-16 code-unit offsets suitable for JavaScript `string.slice()`.
 - Progressive-prefix hits still report whole parsed units. An NFD syllable cluster is not cut in the middle even when the query matches only its leading jamo.
 - `값` matches queries `가` / `갑` / `값` but not `간` (jongseong must be a prefix of the target jamo list).
+- WASM `findChoseongAll` returns a JavaScript array of `ChoseongMatch` objects; each element owns WASM memory, so callers must `free()` every element when done.
 - The demo cannot prove search. Choseong *extraction* (`초성 추출`) is a different feature.
