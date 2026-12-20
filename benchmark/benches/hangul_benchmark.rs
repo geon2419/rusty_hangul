@@ -44,6 +44,28 @@ fn run_workload(workload: &Workload, text: &str) {
     .first()
     .map(String::as_str)
     .unwrap_or_default();
+  // Free-function workloads never touch a Hangul instance; constructing one here
+  // would bill an extra parse to these lanes that the Node/WASM lanes do not pay.
+  match workload.id.as_str() {
+    "assemble" => {
+      black_box(assemble(black_box(text)));
+      return;
+    }
+    "to-nfc" => {
+      black_box(to_nfc(black_box(text)));
+      return;
+    }
+    "to-conjoining-jamo" => {
+      black_box(to_conjoining_jamo(black_box(text)));
+      return;
+    }
+    "to-compatibility-jamo" => {
+      black_box(to_compatibility_jamo(black_box(text)));
+      return;
+    }
+    _ => {}
+  }
+
   let hangul = Hangul::new(black_box(text));
 
   match workload.id.as_str() {
@@ -60,9 +82,6 @@ fn run_workload(workload: &Workload, text: &str) {
     "josa" => {
       black_box(hangul.josa(arg).ok());
     }
-    "assemble" => {
-      black_box(assemble(black_box(text)));
-    }
     "contains-choseong" => {
       black_box(hangul.contains_choseong(arg));
     }
@@ -75,15 +94,6 @@ fn run_workload(workload: &Workload, text: &str) {
     }
     "find-choseong-all" => {
       black_box(hangul.find_choseong_all(arg).len());
-    }
-    "to-nfc" => {
-      black_box(to_nfc(black_box(text)));
-    }
-    "to-conjoining-jamo" => {
-      black_box(to_conjoining_jamo(black_box(text)));
-    }
-    "to-compatibility-jamo" => {
-      black_box(to_compatibility_jamo(black_box(text)));
     }
     other => panic!("fixtures/workloads.json contains an unknown workload id: {other}"),
   }
