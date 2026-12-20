@@ -85,7 +85,7 @@ This is exhaustive bounded verification, not a proof for every possible string. 
 - target strings longer than four characters or query strings longer than two characters,
 - Unicode characters outside the ten-character alphabet,
 - every modern Hangul syllable inside this search harness,
-- josa selection, jamo assembly, benchmark code, Node bindings, WASM bindings (`findChoseongAll` array shape and per-element `free()`), or the browser demo,
+- josa selection, jamo assembly, the jamo transform functions (`to_nfc`, `to_conjoining_jamo`, `to_compatibility_jamo`), benchmark code, Node bindings, WASM bindings (`findChoseongAll` array shape and per-element `free()`), or the browser demo,
 - performance or memory usage.
 
 The ordinary Rust tests already include separate exhaustive checks over all modern Hangul syllables for disassembly and assemble round-tripping. Those are useful context but are not this check.
