@@ -2,7 +2,7 @@ use std::hint::black_box;
 use std::time::Duration;
 
 use criterion::{criterion_group, criterion_main, Criterion};
-use hangul::{assemble, Hangul};
+use hangul::{assemble, to_compatibility_jamo, to_conjoining_jamo, to_nfc, Hangul};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -75,6 +75,15 @@ fn run_workload(workload: &Workload, text: &str) {
     }
     "find-choseong-all" => {
       black_box(hangul.find_choseong_all(arg).len());
+    }
+    "to-nfc" => {
+      black_box(to_nfc(black_box(text)));
+    }
+    "to-conjoining-jamo" => {
+      black_box(to_conjoining_jamo(black_box(text)));
+    }
+    "to-compatibility-jamo" => {
+      black_box(to_compatibility_jamo(black_box(text)));
     }
     other => panic!("fixtures/workloads.json contains an unknown workload id: {other}"),
   }

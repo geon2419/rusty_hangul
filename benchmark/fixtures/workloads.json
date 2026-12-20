@@ -85,5 +85,32 @@
     "args": [
       "ㄴㄹ"
     ]
+  },
+  {
+    "id": "to-nfc",
+    "label": "완성형으로 합성 (NFC)",
+    "api": "toNfc",
+    "scenarios": [
+      "nfd",
+      "sentence"
+    ]
+  },
+  {
+    "id": "to-conjoining-jamo",
+    "label": "조합형 자모로 변환",
+    "api": "toConjoiningJamo",
+    "scenarios": [
+      "sentence",
+      "paragraph"
+    ]
+  },
+  {
+    "id": "to-compatibility-jamo",
+    "label": "호환 자모로 변환",
+    "api": "toCompatibilityJamo",
+    "scenarios": [
+      "sentence",
+      "paragraph"
+    ]
   }
 ]
