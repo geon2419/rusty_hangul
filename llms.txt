@@ -84,7 +84,7 @@ Input is compatibility jamo (`ㄱㅏㅂㅅ` → `값`). Non-jamo characters pass
 
 These functions transform Hangul syllables only — they are not general Unicode normalization, and non-Hangul characters (`é`-style combining sequences included) pass through unchanged.
 
-- `to_nfc` composes conjoining choseong+jungseong(+jongseong) clusters into complete syllables (`한` → `한`). Input may mix NFC, NFD, and other text; output is NFC wherever a valid cluster exists. Compatibility jamo (`ㅎㅏㄴ`) and invalid clusters pass through.
+- `to_nfc` composes conjoining choseong+jungseong(+jongseong) clusters into complete syllables (`한` → `한`). A batchim-less syllable followed directly by a modern conjoining jongseong also composes (`하`+`ᆫ` → `한`), matching canonical NFC. Input may mix NFC, NFD, and other text; output is NFC wherever a valid composition exists. Compatibility jamo (`ㅎㅏㄴ`) and invalid clusters pass through.
 - `to_conjoining_jamo` expresses syllables as conjoining jamo (`한` → `한`), the closest output to canonical NFD. Compound jongseong stay single codepoints (`값` → `값`). Compatibility jamo input is first grouped with the default assemble policy, so `ㅎㅏㄴ` also becomes `한`.
 - `to_compatibility_jamo` expresses syllables as compatibility jamo (`한` → `ㅎㅏㄴ`) with compound jongseong split into individual jamo — the same output as `.disassemble()`, exposed as a free function so the output character set is explicit.
 

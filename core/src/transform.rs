@@ -1,6 +1,7 @@
 use crate::assemble::assemble;
-use crate::hangul::Hangul;
+use crate::hangul::{Hangul, HangulUnit};
 use crate::hangul_letter::HangulLetter;
+use crate::jongseong::Jongseong;
 
 const HANGUL_BASE: u32 = 0xAC00;
 const CHOSEONG_BASE: u32 = 0x1100;
@@ -8,7 +9,9 @@ const JUNGSEONG_BASE: u32 = 0x1161;
 const JONGSEONG_INDEX_BASE: u32 = 0x11A7;
 
 /// Compose conjoining choseong + jungseong (+ jongseong) clusters into complete
-/// Hangul syllables.
+/// Hangul syllables. A complete syllable without a batchim also composes with a
+/// directly following modern conjoining jongseong (`하` + `ᆫ` → `한`), matching
+/// canonical NFC.
 ///
 /// This is Hangul-only normalization, not general Unicode NFC. The input may mix
 /// NFC syllables, NFD clusters, and other text; the output is NFC wherever a valid
@@ -16,13 +19,26 @@ const JONGSEONG_INDEX_BASE: u32 = 0x11A7;
 /// characters pass through unchanged.
 pub fn to_nfc(text: &str) -> String {
   let parsed = Hangul::new(text);
+  let units: Vec<_> = parsed.units().collect();
   let mut result = String::with_capacity(text.len());
+  let mut index = 0;
 
-  for unit in parsed.units() {
+  while index < units.len() {
+    let unit = &units[index];
     match unit.letter() {
-      Some(letter) => result.push(compose_syllable(letter)),
+      Some(letter) => {
+        if letter.jongseong.is_none() {
+          if let Some(jongseong) = trailing_jongseong(units.get(index + 1)) {
+            result.push(compose_parts(letter, Some(jongseong)));
+            index += 2;
+            continue;
+          }
+        }
+        result.push(compose_parts(letter, None));
+      }
       None => result.push_str(unit.original()),
     }
+    index += 1;
   }
 
   result
@@ -64,16 +80,33 @@ pub fn to_compatibility_jamo(text: &str) -> String {
   Hangul::new(text).disassemble()
 }
 
-fn compose_syllable(letter: &HangulLetter) -> char {
+fn compose_parts(letter: &HangulLetter, trailing: Option<Jongseong>) -> char {
   let choseong_index = letter.choseong.conjoining_unicode - CHOSEONG_BASE;
   let jungseong_index = letter.jungseong.conjoining_unicode - JUNGSEONG_BASE;
-  let jongseong_index = letter
-    .jongseong
+  let jongseong_index = trailing
+    .or(letter.jongseong)
     .map(|jongseong| jongseong.conjoining_unicode - JONGSEONG_INDEX_BASE)
     .unwrap_or(0);
 
   char::from_u32(HANGUL_BASE + (choseong_index * 21 + jungseong_index) * 28 + jongseong_index)
     .expect("choseong+jungseong(+jongseong) indices must form a valid syllable")
+}
+
+/// Canonical NFC composition also applies to a complete LV syllable followed by a
+/// modern conjoining jongseong (`하` + `ᆫ` → `한`). The shared parser finalizes a
+/// complete syllable immediately, so the trailing jongseong arrives as its own
+/// passthrough unit; detect exactly that shape here without touching the parser.
+fn trailing_jongseong(unit: Option<&HangulUnit<'_>>) -> Option<Jongseong> {
+  let unit = unit?;
+  if unit.letter().is_some() {
+    return None;
+  }
+  let mut chars = unit.original().chars();
+  let ch = chars.next()?;
+  if chars.next().is_some() || !Jongseong::is_conjoining_jongseong(ch as u32) {
+    return None;
+  }
+  Some(Jongseong::new(ch as u32))
 }
 
 #[cfg(test)]

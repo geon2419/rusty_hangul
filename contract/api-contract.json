@@ -410,6 +410,24 @@
       "expect": "ㅎㅏㄴ"
     },
     {
+      "id": "to-nfc-syllable-trailing-jongseong",
+      "op": "toNfc",
+      "text": "한",
+      "expect": "한"
+    },
+    {
+      "id": "to-nfc-no-overcompose",
+      "op": "toNfc",
+      "text": "한ᆫ",
+      "expect": "한ᆫ"
+    },
+    {
+      "id": "to-nfc-interrupted-no-compose",
+      "op": "toNfc",
+      "text": "하aᆫ",
+      "expect": "하aᆫ"
+    },
+    {
       "id": "to-conjoining-decompose",
       "op": "toConjoiningJamo",
       "text": "한",

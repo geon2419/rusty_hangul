@@ -94,3 +94,21 @@ fn test_mixed_script_transforms_only_hangul() {
   assert_eq!(to_conjoining_jamo("A한1🙂"), "A\u{1112}\u{1161}\u{11AB}1🙂");
   assert_eq!(to_compatibility_jamo("A한1🙂"), "Aㅎㅏㄴ1🙂");
 }
+
+#[test]
+fn test_to_nfc_composes_syllable_with_trailing_jongseong() {
+  // canonical NFC: an LV syllable followed by a modern conjoining jongseong composes
+  assert_eq!(to_nfc("하\u{11AB}"), "한");
+  assert_eq!(to_nfc("가\u{11B9}"), "값");
+  assert_eq!(to_nfc("하\u{11AB}하"), "한하");
+}
+
+#[test]
+fn test_to_nfc_does_not_overcompose() {
+  // syllable already has a jongseong: the trailing jongseong passes through
+  assert_eq!(to_nfc("한\u{11AB}"), "한\u{11AB}");
+  // only one merge step: the second jongseong passes through
+  assert_eq!(to_nfc("하\u{11AB}\u{11A8}"), "한\u{11A8}");
+  // interrupted by another character: no composition
+  assert_eq!(to_nfc("하a\u{11AB}"), "하a\u{11AB}");
+}

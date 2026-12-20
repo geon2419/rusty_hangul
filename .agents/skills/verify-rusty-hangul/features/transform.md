@@ -5,6 +5,7 @@ Three free functions transform Hangul syllables between representations. `toNfc`
 ## Sub-features
 
 - `to-nfc-compose` joins a conjoining cluster (`한` → `한`).
+- `to-nfc-syllable-jongseong` composes a batchim-less syllable with a trailing conjoining jongseong (`하`+`ᆫ` → `한`) but never overcomposes (`한`+`ᆫ` stays split).
 - `to-nfc-mixed` handles mixed input (`한한a` → `한한a`) and leaves compatibility jamo alone (`ㅎㅏㄴ` unchanged).
 - `to-conjoining-decompose` splits a syllable (`한` → `한`) keeping compound jongseong as one codepoint (`값` → `값`).
 - `to-conjoining-compat` converts compatibility jamo input (`ㅎㅏㄴ` → `한`).
@@ -22,6 +23,7 @@ Preconditions:
 - Native addon present (`bun run node:build` if `control-hangul node` says it is missing).
 
 - **NFC compose.** Run `.agents/skills/verify-rusty-hangul/bin/control-hangul node to-nfc --text "한"`. Exit `0`, `result` is `한`.
+- **Syllable + trailing jongseong.** Run `control-hangul node to-nfc --text "한"` (conjoining `ᆫ`). `result` is `한`. Run with `--text "한ᆫ"`: `result` is `한ᆫ` unchanged — a syllable that already has a batchim does not compose.
 - **Mixed input.** Run `control-hangul node to-nfc --text "한한a"`. `result` is `한한a`. Run with `--text "ㅎㅏㄴ"`: `result` is unchanged `ㅎㅏㄴ`.
 - **Conjoining decompose.** Run `control-hangul node to-conjoining-jamo --text "한"`. `result` is `한`. Run with `--text "값"`: `result` is `값` (jongseong is the single codepoint `ᆹ`).
 - **Compatibility input to conjoining.** Run `control-hangul node to-conjoining-jamo --text "ㅎㅏㄴ"`. `result` is `한`.
