@@ -2,7 +2,13 @@ import { readFileSync } from "node:fs";
 
 import * as esHangul from "es-hangul";
 
-import { assemble as nodeAssemble, Hangul } from "../../node/index";
+import {
+	assemble as nodeAssemble,
+	Hangul,
+	toCompatibilityJamo as nodeToCompatibilityJamo,
+	toConjoiningJamo as nodeToConjoiningJamo,
+	toNfc as nodeToNfc,
+} from "../../node/index";
 import * as wasm from "../../wasm/pkg/hangul.js";
 import scenarioFixtures from "../fixtures/scenarios.json";
 import workloadFixtures from "../fixtures/workloads.json";
@@ -117,6 +123,20 @@ const runners: Record<string, Partial<Record<LaneName, Runner>>> = {
 			});
 			return result;
 		},
+	},
+	// es-hangul has no jamo transform or normalization API, so these workloads
+	// only run the rusty-hangul lanes.
+	"to-nfc": {
+		"rusty-hangul/node": (text) => nodeToNfc(text),
+		"rusty-hangul/wasm": (text) => wasm.toNfc(text),
+	},
+	"to-conjoining-jamo": {
+		"rusty-hangul/node": (text) => nodeToConjoiningJamo(text),
+		"rusty-hangul/wasm": (text) => wasm.toConjoiningJamo(text),
+	},
+	"to-compatibility-jamo": {
+		"rusty-hangul/node": (text) => nodeToCompatibilityJamo(text),
+		"rusty-hangul/wasm": (text) => wasm.toCompatibilityJamo(text),
 	},
 };
 

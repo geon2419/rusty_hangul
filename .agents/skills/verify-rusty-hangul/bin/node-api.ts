@@ -8,11 +8,18 @@
  *
  * Ops: disassemble | disassemble-groups | get-choseong | josa | josa-particle |
  *      assemble | contains-choseong | find-choseong | find-choseong-all |
- *      has-batchim | length | unit-at
+ *      has-batchim | length | unit-at |
+ *      to-nfc | to-conjoining-jamo | to-compatibility-jamo
  * Stdout is one JSON object. Diagnostics go to stderr.
  */
 
-import { assemble, Hangul } from "../../../../node/index.js";
+import {
+	assemble,
+	Hangul,
+	toCompatibilityJamo,
+	toConjoiningJamo,
+	toNfc,
+} from "../../../../node/index.js";
 
 type Op =
 	| "disassemble"
@@ -26,7 +33,10 @@ type Op =
 	| "find-choseong-all"
 	| "has-batchim"
 	| "length"
-	| "unit-at";
+	| "unit-at"
+	| "to-nfc"
+	| "to-conjoining-jamo"
+	| "to-compatibility-jamo";
 
 const OPS: readonly Op[] = [
 	"disassemble",
@@ -41,6 +51,9 @@ const OPS: readonly Op[] = [
 	"has-batchim",
 	"length",
 	"unit-at",
+	"to-nfc",
+	"to-conjoining-jamo",
+	"to-compatibility-jamo",
 ];
 
 function fail(message: string, extra: Record<string, unknown> = {}): never {
@@ -154,6 +167,18 @@ try {
 					utf16CodeUnitEnd: found.utf16CodeUnitEnd,
 				})),
 			);
+			break;
+		}
+		case "to-nfc": {
+			printOk(op, toNfc(requireArg("text")));
+			break;
+		}
+		case "to-conjoining-jamo": {
+			printOk(op, toConjoiningJamo(requireArg("text")));
+			break;
+		}
+		case "to-compatibility-jamo": {
+			printOk(op, toCompatibilityJamo(requireArg("text")));
 			break;
 		}
 		case "has-batchim": {

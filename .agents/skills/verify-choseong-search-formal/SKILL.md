@@ -1,6 +1,6 @@
 ---
 name: verify-choseong-search-formal
-description: Exhaustively verify rusty_hangul choseong/progressive search, NFC/NFD unit parsing, and match UTF-8/UTF-16 code unit spans against reference semantics. Use whenever changing core Hangul parsing, jamo decomposition, choseong search, or unit/UTF-8/UTF-16 code unit offsets in core/src.
+description: Exhaustively verify rusty_hangul choseong/progressive search, NFC/NFD unit parsing, match UTF-8/UTF-16 code unit spans, and jamo transform/normalization output against reference semantics. Use whenever changing core Hangul parsing, jamo decomposition, choseong search, unit/UTF-8/UTF-16 code unit offsets, or the to_nfc/to_conjoining_jamo/to_compatibility_jamo transforms in core/src.
 allowed-tools:
   - exec
   - read
@@ -27,6 +27,7 @@ Run the check before handing off any change that touches one of these files or t
 | `core/src/jongseong.rs` | jongseong range checks, conjoining/compatibility mapping, `decompose_complex_jongseong` |
 | `core/src/nfc.rs` | modern Hangul syllable range checks |
 | `core/src/nfd.rs` | NFD syllable recognition and decomposition |
+| `core/src/transform.rs` | `to_nfc` (including the syllable + trailing-jongseong merge), `to_conjoining_jamo`, `to_compatibility_jamo` — verified by the transform harness below, not by the choseong harness |
 
 Also run it when a change outside these files can alter any of those behaviors. Do not run it as a substitute for the normal test suite; it is an additional exhaustive check.
 
@@ -77,6 +78,25 @@ Use this distinction:
 - **Suspicious oracle failure:** if implementation and reference disagree because the reference grammar itself misreads Unicode or the documented rules, fix the reference. Keep the failing output in the commit or handoff notes as evidence of why the oracle changed.
 
 Never edit product code merely to make this harness pass unless the user asked for that product change. If current product code fails, report the counterexample in the code's terms.
+
+## Transform harness
+
+A second harness, `core/tests/formal_transform.rs`, verifies the jamo transform functions the same way — an independent reference written directly from the Unicode Hangul composition/decomposition arithmetic, never calling the product parser. Run both harnesses together:
+
+```sh
+cargo test -p rusty_hangul --test formal_choseong_search --test formal_transform -- --nocapture
+```
+
+It checks four properties:
+
+- `to_nfc` on every string of length up to four over a ten-character alphabet (LV/LVT/compound-batchim syllables, conjoining choseong/jungseong/jongseong including a compound one, compatibility jamo, ASCII, non-BMP): greedy canonical composition, including a batchim-less precomposed syllable merging with a trailing modern conjoining jongseong (`하`+`ᆫ` → `한`). 11,111 cases.
+- `to_conjoining_jamo` on every string of length up to four over an eight-character alphabet without compatibility jamo, where the internal assemble pass is the identity and decomposition must be per-syllable arithmetic. 4,681 cases.
+- `to_compatibility_jamo` on the same domain: precomposed syllables AND valid conjoining clusters both decompose into compatibility jamo with compound jongseong split; lone conjoining jamo pass through unchanged. 4,681 cases.
+- All 11,172 modern syllables: composition roundtrip, conjoining decomposition, compatibility-input conversion, compatibility decomposition, and the full NFC→conjoining→NFC identity roundtrip.
+
+Reading a failure: the same drift-versus-bug discipline as the choseong harness applies. Note that `to_compatibility_jamo` deliberately decomposes valid conjoining clusters (it is documented as identical to `disassemble`, which handles NFD input) — a reference that passes conjoining clusters through unchanged is wrong, not the product. Compatibility jamo input to `to_conjoining_jamo` goes through the real `assemble`, so that conversion is verified syllable-wise rather than by reimplementing assemble policy in the reference.
+
+Bounds: length-four strings over the listed alphabets plus the exhaustive modern-syllable sweep. Not covered: arbitrary-length inputs, archaic jamo, and the interaction of compatibility jamo sequences with the assemble policy beyond single syllables.
 
 ## Scope, bounds, and exclusions
 

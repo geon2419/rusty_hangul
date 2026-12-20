@@ -5,7 +5,10 @@
       "HangulCharUnit",
       "ChoseongMatch",
       "assemble",
-      "AssemblePolicy"
+      "AssemblePolicy",
+      "toNfc",
+      "toConjoiningJamo",
+      "toCompatibilityJamo"
     ],
     "wasm": [
       "HangulCharUnit",
@@ -21,7 +24,10 @@
       "hasBatchim",
       "josa",
       "josaParticle",
-      "unitAt"
+      "unitAt",
+      "toNfc",
+      "toConjoiningJamo",
+      "toCompatibilityJamo"
     ]
   },
   "policies": [
@@ -384,6 +390,78 @@
       "text": "ㄱㅏㄱㅅㅏ",
       "policy": "compound-final",
       "expect": "갃ㅏ"
+    },
+    {
+      "id": "to-nfc-compose",
+      "op": "toNfc",
+      "text": "한",
+      "expect": "한"
+    },
+    {
+      "id": "to-nfc-mixed",
+      "op": "toNfc",
+      "text": "한한A",
+      "expect": "한한A"
+    },
+    {
+      "id": "to-nfc-passthrough",
+      "op": "toNfc",
+      "text": "ㅎㅏㄴ",
+      "expect": "ㅎㅏㄴ"
+    },
+    {
+      "id": "to-nfc-syllable-trailing-jongseong",
+      "op": "toNfc",
+      "text": "한",
+      "expect": "한"
+    },
+    {
+      "id": "to-nfc-no-overcompose",
+      "op": "toNfc",
+      "text": "한ᆫ",
+      "expect": "한ᆫ"
+    },
+    {
+      "id": "to-nfc-interrupted-no-compose",
+      "op": "toNfc",
+      "text": "하aᆫ",
+      "expect": "하aᆫ"
+    },
+    {
+      "id": "to-conjoining-decompose",
+      "op": "toConjoiningJamo",
+      "text": "한",
+      "expect": "한"
+    },
+    {
+      "id": "to-conjoining-compound-jongseong",
+      "op": "toConjoiningJamo",
+      "text": "값",
+      "expect": "값"
+    },
+    {
+      "id": "to-conjoining-compatibility-input",
+      "op": "toConjoiningJamo",
+      "text": "ㅎㅏㄴ",
+      "expect": "한"
+    },
+    {
+      "id": "to-compatibility-basic",
+      "op": "toCompatibilityJamo",
+      "text": "한",
+      "expect": "ㅎㅏㄴ"
+    },
+    {
+      "id": "to-compatibility-compound-jongseong-split",
+      "op": "toCompatibilityJamo",
+      "text": "값",
+      "expect": "ㄱㅏㅂㅅ"
+    },
+    {
+      "id": "to-compatibility-mixed-passthrough",
+      "op": "toCompatibilityJamo",
+      "text": "A한🙂",
+      "expect": "Aㅎㅏㄴ🙂"
     }
   ],
   "errorCases": [

@@ -46,6 +46,9 @@ bun run wasm:build
 | Syllable/unit count | `.len()` | `.length` | `hangulLen(s)` |
 | Unit at index | `.get(i)` | `.get(i)` | `unitAt(s, i)` |
 | Assemble jamo | `assemble(s)` / `assemble_with_policy(s, policy)` | `assemble(s, policy?)` | `assemble(s, policy?)` |
+| Normalize clusters to NFC syllables | `to_nfc(s)` | `toNfc(s)` | `toNfc(s)` |
+| Convert to conjoining jamo | `to_conjoining_jamo(s)` | `toConjoiningJamo(s)` | `toConjoiningJamo(s)` |
+| Convert to compatibility jamo | `to_compatibility_jamo(s)` | `toCompatibilityJamo(s)` | `toCompatibilityJamo(s)` |
 
 `len()` / `.length` / `hangulLen` count parsed units (NFC syllable or one NFD jamo cluster), not UTF-8 code units.
 
@@ -76,6 +79,16 @@ Empty query or query longer than the target → no match. Whitespace in the targ
 Default policy is next-syllable (`AssemblePolicy::PreferNextSyllable` / `"next-syllable"`): when a jamo could be a compound batchim or the start of the next syllable, prefer the next syllable. `"compound-final"` / `AssemblePolicy::PreferCompoundFinal` prefers the compound batchim (`assemble_with_policy("ㄱㅏㄱㅅㅏ", PreferCompoundFinal)` → `"갃ㅏ"`).
 
 Input is compatibility jamo (`ㄱㅏㅂㅅ` → `값`). Non-jamo characters pass through.
+
+## Hangul-only normalization and jamo conversion
+
+These functions transform Hangul syllables only — they are not general Unicode normalization, and non-Hangul characters (`é`-style combining sequences included) pass through unchanged.
+
+- `to_nfc` composes conjoining choseong+jungseong(+jongseong) clusters into complete syllables (`한` → `한`). A batchim-less syllable followed directly by a modern conjoining jongseong also composes (`하`+`ᆫ` → `한`), matching canonical NFC. Input may mix NFC, NFD, and other text; output is NFC wherever a valid composition exists. Compatibility jamo (`ㅎㅏㄴ`) and invalid clusters pass through.
+- `to_conjoining_jamo` expresses syllables as conjoining jamo (`한` → `한`), the closest output to canonical NFD. Compound jongseong stay single codepoints (`값` → `값`). Compatibility jamo input is first grouped with the default assemble policy, so `ㅎㅏㄴ` also becomes `한`.
+- `to_compatibility_jamo` expresses syllables as compatibility jamo (`한` → `ㅎㅏㄴ`) with compound jongseong split into individual jamo — the same output as `.disassemble()`, exposed as a free function so the output character set is explicit.
+
+Roundtrip holds: `to_nfc(to_conjoining_jamo(s))` returns `s` for NFC input, and `to_conjoining_jamo(to_nfc(s))` returns `s` for valid conjoining input.
 
 ## Snippets
 

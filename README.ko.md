@@ -69,7 +69,7 @@ bun run wasm:build
 ```
 
 ```ts
-import { Hangul, assemble } from "node";
+import { Hangul, assemble, toCompatibilityJamo, toConjoiningJamo, toNfc } from "node";
 ```
 
 이 import는 이 bun 워크스페이스 안의 다른 패키지에서 동작합니다. 워크스페이스 밖에서는 로컬 빌드 후 `./node`를 가리키면 됩니다.
@@ -85,7 +85,7 @@ WASM import 경로는 앱 구조에 맞게 바꾸면 됩니다. Vite 설정은 [
 ## Rust 예시
 
 ```rust
-use hangul::{assemble, assemble_with_policy, AssemblePolicy, Hangul};
+use hangul::{assemble, assemble_with_policy, to_compatibility_jamo, to_conjoining_jamo, to_nfc, AssemblePolicy, Hangul};
 
 let text = Hangul::new("안녕하세요");
 assert_eq!(text.disassemble(), "ㅇㅏㄴㄴㅕㅇㅎㅏㅅㅔㅇㅛ");
@@ -124,12 +124,16 @@ assert_eq!(
   assemble_with_policy("ㄱㅏㄱㅅㅏ", AssemblePolicy::PreferCompoundFinal),
   "갃ㅏ"
 );
+
+assert_eq!(to_nfc("\u{1112}\u{1161}\u{11AB}"), "한");
+assert_eq!(to_conjoining_jamo("한"), "\u{1112}\u{1161}\u{11AB}");
+assert_eq!(to_compatibility_jamo("값"), "ㄱㅏㅂㅅ");
 ```
 
 ## Node.js 예시
 
 ```typescript
-import { Hangul, assemble } from "node";
+import { Hangul, assemble, toCompatibilityJamo, toConjoiningJamo, toNfc } from "node";
 
 const text = new Hangul("안녕하세요");
 console.log(text.disassemble()); // "ㅇㅏㄴㄴㅕㅇㅎㅏㅅㅔㅇㅛ"
@@ -151,6 +155,9 @@ console.log(new Hangul("수박").josa("아/야")); // "수박아"
 console.log(new Hangul("사과").josaParticle("을/를")); // "를"
 
 console.log(assemble("ㄱㅏㅂㅅ")); // "값"
+console.log(toNfc("\u1112\u1161\u11AB")); // "한"
+console.log(toConjoiningJamo("한")); // "한"
+console.log(toCompatibilityJamo("한")); // "ㅎㅏㄴ"
 console.log(assemble("ㄱㅏㄱㅅㅏ", "compound-final")); // "갃ㅏ"
 ```
 
@@ -173,6 +180,9 @@ import init, {
   containsChoseong,
   findChoseong,
   findChoseongAll,
+  toCompatibilityJamo,
+  toConjoiningJamo,
+  toNfc,
 } from "./wasm/pkg/hangul";
 
 await init();
@@ -188,6 +198,8 @@ console.log(josa("사과", "을/를")); // "사과를"
 console.log(josaParticle("사과", "을/를")); // "를"
 console.log(unitAt("가A", 1)); // { original: "A", isHangul: false, ... }
 console.log(assemble("ㄱㅏㅂㅅ")); // "값"
+console.log(toNfc("\u1112\u1161\u11AB")); // "한"
+console.log(toConjoiningJamo("값")); // "값"
 ```
 
 ## 벤치마크
@@ -206,25 +218,31 @@ Rust, Node.js, WebAssembly, es-hangul 네 가지 구현이 [`benchmark/fixtures`
 
 | Benchmark | core | node | wasm | es-hangul |
 | --- | ---: | ---: | ---: | ---: |
-| 글자 분해 + 초성 추출 · 이름 (3자) | 2.72M | 687.4K | 952.8K | 1.42M |
-| 글자 분해 + 초성 추출 · 문장 (42자) | 377.7K | 228.9K | 252.7K | 150.8K |
-| 글자 분해 + 초성 추출 · 문단 (176자, 4줄) | 140.1K | 58.0K | 74.8K | 36.9K |
-| 글자 분해 + 초성 추출 · 긴 문단 (407자, 9줄) | 67.6K | 35.1K | 32.8K | 15.7K |
-| 글자 분해 + 초성 추출 · 한영·숫자 혼합 (41자) | 616.0K | 427.0K | 537.0K | 309.9K |
-| 글자 분해 + 초성 추출 · 자모로 풀린 텍스트 (14자) | 1.34M | 477.9K | 659.6K | 726.6K |
-| 초성·중성·종성 분해 · 이름 (3자) | 3.98M | 432.4K | 580.5K | 6.08M |
-| 초성·중성·종성 분해 · 문장 (42자) | 296.6K | 72.6K | 70.7K | 598.8K |
-| 초성·중성·종성 분해 · 문단 (176자, 4줄) | 85.2K | 17.3K | 16.9K | 144.1K |
-| 받침 확인 · 이름 (3자) | 18.72M | 1.26M | 5.64M | 29.85M |
-| 받침 확인 · 문장 (42자) | 834.0K | 677.3K | 1.77M | 32.38M |
-| 조사 선택 (을/를) · 이름 (3자) | 13.35M | 878.9K | 2.41M | 12.51M |
-| 자모 조합 · 자모 입력 (5자) | 7.09M | 4.66M | 3.00M | 228.1K |
-| 초성 포함 확인 · 문장 (42자) | 679.2K | 386.4K | 1.31M | - |
-| 초성 포함 확인 · 문단 (176자, 4줄) | 439.0K | 283.2K | 484.1K | - |
-| 초성 위치 찾기 · 문장 (42자) | 739.5K | 141.9K | 1.13M | - |
-| 초성 위치 찾기 · 문단 (176자, 4줄) | 331.9K | 235.6K | 460.3K | - |
-| 초성 전체 매치 찾기 · 문장 (42자) | 638.1K | 397.9K | 700.7K | - |
-| 초성 전체 매치 찾기 · 문단 (176자, 4줄) | 324.4K | 206.8K | 301.3K | - |
+| 글자 분해 + 초성 추출 · 이름 (3자) | 2.76M | 629.3K | 1.05M | 1.37M |
+| 글자 분해 + 초성 추출 · 문장 (42자) | 393.2K | 230.7K | 254.4K | 150.0K |
+| 글자 분해 + 초성 추출 · 문단 (176자, 4줄) | 145.1K | 75.3K | 74.1K | 36.0K |
+| 글자 분해 + 초성 추출 · 긴 문단 (407자, 9줄) | 70.2K | 34.4K | 32.2K | 15.8K |
+| 글자 분해 + 초성 추출 · 한영·숫자 혼합 (41자) | 577.8K | 324.2K | 526.9K | 296.9K |
+| 글자 분해 + 초성 추출 · 자모로 풀린 텍스트 (14자) | 1.35M | 448.8K | 579.7K | 693.7K |
+| 초성·중성·종성 분해 · 이름 (3자) | 4.03M | 431.5K | 614.1K | 5.77M |
+| 초성·중성·종성 분해 · 문장 (42자) | 324.5K | 69.5K | 66.4K | 583.5K |
+| 초성·중성·종성 분해 · 문단 (176자, 4줄) | 83.5K | 13.0K | 15.7K | 132.8K |
+| 받침 확인 · 이름 (3자) | 17.56M | 1.39M | 5.83M | 29.57M |
+| 받침 확인 · 문장 (42자) | 833.6K | 679.8K | 1.64M | 26.94M |
+| 조사 선택 (을/를) · 이름 (3자) | 13.67M | 808.9K | 2.38M | 16.22M |
+| 자모 조합 · 자모 입력 (5자) | 14.37M | 4.68M | 3.70M | 249.5K |
+| 초성 포함 확인 · 문장 (42자) | 739.6K | 552.5K | 1.32M | - |
+| 초성 포함 확인 · 문단 (176자, 4줄) | 415.6K | 209.2K | 431.3K | - |
+| 초성 위치 찾기 · 문장 (42자) | 683.7K | 406.7K | 833.5K | - |
+| 초성 위치 찾기 · 문단 (176자, 4줄) | 407.4K | 226.7K | 435.7K | - |
+| 초성 전체 매치 찾기 · 문장 (42자) | 564.7K | 358.2K | 803.2K | - |
+| 초성 전체 매치 찾기 · 문단 (176자, 4줄) | 308.8K | 186.8K | 269.8K | - |
+| 완성형으로 합성 (NFC) · 자모로 풀린 텍스트 (14자) | 2.28M | 1.52M | 1.45M | - |
+| 완성형으로 합성 (NFC) · 문장 (42자) | 658.3K | 464.0K | 787.2K | - |
+| 조합형 자모로 변환 · 문장 (42자) | 566.0K | 349.3K | 492.1K | - |
+| 조합형 자모로 변환 · 문단 (176자, 4줄) | 280.5K | 76.2K | 139.8K | - |
+| 호환 자모로 변환 · 문장 (42자) | 405.8K | 246.4K | 380.8K | - |
+| 호환 자모로 변환 · 문단 (176자, 4줄) | 151.0K | 94.9K | 105.1K | - |
 
 
 <details>
@@ -240,12 +258,15 @@ Rust, Node.js, WebAssembly, es-hangul 네 가지 구현이 [`benchmark/fixtures`
 | 초성 포함 확인 | `containsChoseong("ㄷㅎ")` |
 | 초성 위치 찾기 | `findChoseong("ㄴㄹ")` |
 | 초성 전체 매치 찾기 | `findChoseongAll("ㄴㄹ")` |
+| 완성형으로 합성 (NFC) | `toNfc` |
+| 조합형 자모로 변환 | `toConjoiningJamo` |
+| 호환 자모로 변환 | `toCompatibilityJamo` |
 
 </details>
 
 - es-hangul은 FFI 경계를 넘지 않으므로 아주 짧은 입력에서 앞서고, 입력이 길어질수록 순위가 뒤집힙니다.
 - WebAssembly 레인은 선형 메모리로 문자열을 복사하므로 같은 Rust 코어를 감싸고도 긴 입력에서 Node.js 레인보다 느립니다.
-- es-hangul에는 초성 검색이 없어 `초성 포함 확인`·`초성 위치 찾기`·`초성 전체 매치 찾기`는 Rust 레인끼리만 비교합니다.
+- es-hangul에는 초성 검색과 자모 변환 API가 없어 `초성 포함 확인`·`초성 위치 찾기`·`초성 전체 매치 찾기`·`완성형으로 합성 (NFC)`·`조합형 자모로 변환`·`호환 자모로 변환`은 Rust 레인끼리만 비교합니다.
 - 각 행은 바인딩이 입력을 감싸는 객체를 만드는 비용까지 포함해 호출 전체를 측정합니다.
 
 `benchmark` GitHub Actions 워크플로는 수동 실행으로만 리포트를 만들고 `benchmark-report.json`을 아티팩트로 업로드합니다.
