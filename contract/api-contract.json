@@ -67,6 +67,18 @@
       "expect": "ㄱㅏAㄱㅏㅂㅅ!"
     },
     {
+      "id": "disassemble-empty",
+      "op": "disassemble",
+      "text": "",
+      "expect": ""
+    },
+    {
+      "id": "disassemble-nfd-non-bmp-mixed",
+      "op": "disassemble",
+      "text": "🙂간!",
+      "expect": "🙂ㄱㅏㄴ!"
+    },
+    {
       "id": "disassemble-to-groups",
       "op": "disassembleToGroups",
       "text": "가A값!",
@@ -91,10 +103,29 @@
       ]
     },
     {
+      "id": "disassemble-to-groups-empty",
+      "op": "disassembleToGroups",
+      "text": "",
+      "shape": "groups",
+      "expect": []
+    },
+    {
       "id": "get-choseong",
       "op": "getChoseong",
       "text": "가A값!",
       "expect": "ㄱAㄱ!"
+    },
+    {
+      "id": "get-choseong-empty",
+      "op": "getChoseong",
+      "text": "",
+      "expect": ""
+    },
+    {
+      "id": "get-choseong-non-hangul-preserved",
+      "op": "getChoseong",
+      "text": "🙂한A",
+      "expect": "🙂ㅎA"
     },
     {
       "id": "has-batchim-true",
@@ -113,6 +144,12 @@
       "op": "length",
       "text": "가A값!",
       "expect": 4
+    },
+    {
+      "id": "length-empty",
+      "op": "length",
+      "text": "",
+      "expect": 0
     },
     {
       "id": "unit-hangul",
@@ -203,6 +240,16 @@
         "utf16CodeUnitStart": 0,
         "utf16CodeUnitEnd": 2
       }
+    },
+    {
+      "id": "unit-at-empty",
+      "op": "unitAt",
+      "text": "",
+      "args": [
+        0
+      ],
+      "shape": "unit",
+      "expect": null
     },
     {
       "id": "josa",
@@ -392,6 +439,12 @@
       "expect": "갃ㅏ"
     },
     {
+      "id": "assemble-empty",
+      "op": "assemble",
+      "text": "",
+      "expect": ""
+    },
+    {
       "id": "to-nfc-compose",
       "op": "toNfc",
       "text": "한",
@@ -428,6 +481,12 @@
       "expect": "하aᆫ"
     },
     {
+      "id": "to-nfc-empty",
+      "op": "toNfc",
+      "text": "",
+      "expect": ""
+    },
+    {
       "id": "to-conjoining-decompose",
       "op": "toConjoiningJamo",
       "text": "한",
@@ -446,6 +505,12 @@
       "expect": "한"
     },
     {
+      "id": "to-conjoining-empty",
+      "op": "toConjoiningJamo",
+      "text": "",
+      "expect": ""
+    },
+    {
       "id": "to-compatibility-basic",
       "op": "toCompatibilityJamo",
       "text": "한",
@@ -462,6 +527,12 @@
       "op": "toCompatibilityJamo",
       "text": "A한🙂",
       "expect": "Aㅎㅏㄴ🙂"
+    },
+    {
+      "id": "to-compatibility-empty",
+      "op": "toCompatibilityJamo",
+      "text": "",
+      "expect": ""
     }
   ],
   "errorCases": [

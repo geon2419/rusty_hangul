@@ -1,6 +1,6 @@
 ---
 name: verify-choseong-search-formal
-description: Exhaustively verify rusty_hangul choseong/progressive search, NFC/NFD unit parsing, match UTF-8/UTF-16 code unit spans, and jamo transform/normalization output against reference semantics. Use whenever changing core Hangul parsing, jamo decomposition, choseong search, unit/UTF-8/UTF-16 code unit offsets, or the to_nfc/to_conjoining_jamo/to_compatibility_jamo transforms in core/src.
+description: Exhaustively verify rusty_hangul choseong/progressive search, NFC/NFD unit parsing, unit source ranges, match UTF-8/UTF-16 code unit spans, and jamo transform/normalization output against reference semantics. Use whenever changing core Hangul parsing, jamo decomposition, choseong search, unit indexing or UTF-8/UTF-16 code unit offsets, or the to_nfc/to_conjoining_jamo/to_compatibility_jamo transforms in core/src.
 allowed-tools:
   - exec
   - read
@@ -97,6 +97,21 @@ It checks four properties:
 Reading a failure: the same drift-versus-bug discipline as the choseong harness applies. Note that `to_compatibility_jamo` deliberately decomposes valid conjoining clusters (it is documented as identical to `disassemble`, which handles NFD input) — a reference that passes conjoining clusters through unchanged is wrong, not the product. Compatibility jamo input to `to_conjoining_jamo` goes through the real `assemble`, so that conversion is verified syllable-wise rather than by reimplementing assemble policy in the reference.
 
 Bounds: length-four strings over the listed alphabets plus the exhaustive modern-syllable sweep. Not covered: arbitrary-length inputs, archaic jamo, and the interaction of compatibility jamo sequences with the assemble policy beyond single syllables.
+
+## Unit parsing harness
+
+A third harness, `core/tests/formal_units.rs`, verifies unit parsing and source ranges against the documented unit grammar. Run all three:
+
+```sh
+cargo test -p rusty_hangul --test formal_choseong_search --test formal_transform --test formal_units -- --nocapture
+```
+
+It checks two properties:
+
+- Every string of length up to four over a ten-character alphabet (LV/LVT/compound-batchim syllables, compatibility choseong, conjoining jamo, ASCII, space, non-BMP emoji): the unit structure matches the reference grammar exactly, unit originals concatenate back to the input, UTF-8 and UTF-16 ranges are contiguous and ascending, each range slices the input back to its unit source, UTF-16 ranges never split a surrogate pair (checked by `String::from_utf16` succeeding), `len()` counts units, and `get(i)` lines up with the sequence. 11,111 cases.
+- All 11,172 modern syllables: each is exactly one unit spanning UTF-8 `[0, 3)` and UTF-16 `[0, 1)`.
+
+Reading a failure: a `FromUtf16Error` panic means a UTF-16 range split a surrogate pair — that is the harm class the UTF-16 ranges exist to prevent, so treat it as a product bug in offset accounting, not a test artifact.
 
 ## Scope, bounds, and exclusions
 
